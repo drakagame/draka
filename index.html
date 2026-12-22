@@ -1116,7 +1116,7 @@ const faceTex={};
 function loadFaces(){return Promise.all(Object.entries(FACE_SRC).map(([k,src])=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>{const t=new THREE.Texture(im);t.encoding=THREE.sRGBEncoding;t.anisotropy=MAXANISO;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;faceTex[k]=t;res();};im.src=src;})));}
 const HEADGEO={};
 function headGeo(mv){const key=mv.toFixed(3);if(HEADGEO[key])return HEADGEO[key];
-  const g=new THREE.SphereGeometry(.46,72,54),pos=g.attributes.position,uv=g.attributes.uv;
+  const g=new THREE.SphereGeometry(.46,TOUCH?40:56,TOUCH?30:42),pos=g.attributes.position,uv=g.attributes.uv;
   const ye=.06,ym=.42-.84*mv,yn=ye+(ym-ye)*.6;
   const G=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
   for(let i=0;i<pos.count;i++){let x=pos.getX(i)*.9,y=pos.getY(i)*1.12,z=pos.getZ(i)*.98;
@@ -6524,7 +6524,7 @@ function nyOpen(){toMenuWorld();menuBackdrop("yard");renderZombie();show("zombie
 {const _rz=renderZombie;renderZombie=function(){const r=_rz.apply(this,arguments);const sc=$("zombie"),on=nyActive();if(!sc)return r;
   if(on&&MAPS.yard&&(!MAP||MAP.id!=="yard")){menuBackdrop("yard");showcase([save.zp0,save.zp1]);}
   const h=sc.querySelector(".phead h2"),lead=sc.querySelector("p.lead");if(!sc.dataset.orig)sc.dataset.orig=JSON.stringify([h.textContent,lead.textContent,$("zGo").textContent]);const O=JSON.parse(sc.dataset.orig);
-  h.textContent=on?"Защити Новый год":O[0];lead.textContent=on?"Снежный двор, в центре — ёлка. Злые гномы лезут через забор и рубят её, снежкомёты бьют издалека. Волна идёт до 2 минут, с каждой волной гномов больше; перебьёшь всех раньше — бонус и следующая волна сразу. Каждые 5 волн — босс: Король гномов, на 10-й Снежный великан, на 20-й Повелитель метели. С гномов падают монеты забега: почини ёлку (каждая починка дороже), выпей какао у дома за 25 — полное здоровье, поставь снеговика-защитника. Сломают ёлку — праздник отменён.":O[1];
+  h.textContent=on?"Защити Новый год":O[0];lead.textContent=on?"Снежный двор, в центре — ёлка. Злые гномы лезут через забор и рубят её, снежкомёты бьют издалека. Волна идёт до 2 минут, с каждой волной гномов больше; перебьёшь всех раньше — бонус и следующая волна сразу. Каждые 5 волн — босс: Король гномов, на 10-й Снежный великан, на 20-й Повелитель метели. С гномов падают монеты забега: почини ёлку (каждая починка дороже), выпей какао у дома за 25 — полное здоровье, поставь снеговика-защитника. Налёты бесят по забору, подарки с неба дают «Дух праздника» (урон ×1.7), серия убийств приносит монеты. Сломают ёлку — праздник отменён.":O[1];
   $("zGo").textContent=on?"Защитить праздник":O[2];$("zGo").onclick=()=>on?nyStart(save.zp0,save.zp1,save.zbot!==false):zombieStart(save.zp0,save.zp1,save.zbot!==false);
   if(on&&save.zbest)$("zBest").textContent=`Рекорд: ${save.zbest} ${plural(save.zbest,"волна","волны","волн")}`;return r;};}
 // during the holiday the defence is open to everyone from the very first launch
@@ -6559,6 +6559,173 @@ Object.assign(SKINS,{
   $("nyAct").addEventListener("click",e=>{e.stopPropagation();const el=$("nyAct");if(el._f)nyUse(el._f);});
   try{nyDress();}catch(e){}})();
 window.nyOpen=nyOpen;
+
+</script>
+<script>
+if(window.__GAME_DEAD)throw new Error("game did not start");
+// ---------- performance pass 2 ----------
+// 1) hidden people and maps (about 7000 objects) are no longer walked by the matrix update every frame
+// 2) the top bar changes only what changed, health bars use transform instead of width (no layout)
+// 3) a turn of the phone triggers one resize per frame instead of a storm
+// 4) phones: lighter pixel ratio cap and cheaper shadow filter
+(function(){
+  const OU=THREE.Object3D.prototype.updateMatrixWorld;
+  THREE.Object3D.prototype.updateMatrixWorld=function(force){
+    if(this.visible===false&&this.parent!==null){this.matrixWorldNeedsUpdate=true;return;}
+    return OU.call(this,force);};
+
+  const st=document.createElement("style");
+  st.textContent=`
+  .fhud{contain:layout style;will-change:transform;}
+  .hp i,.sp i{width:100%!important;transform-origin:left center;transition:transform .15s ease-out!important;will-change:transform;}
+  .fbar.r .hp i,.fbar.r .sp i{transform-origin:right center;margin-left:0!important;}
+  .fbar b,.held{contain:layout style;}
+  .zhud{contain:layout style;}
+  `;
+  document.head.appendChild(st);
+
+  const sTxt=(e,v)=>{if(e._v!==v){e._v=v;e.textContent=v;}};
+  const sBar=(e,k)=>{k=Math.max(0,Math.min(1,k));const v=Math.round(k*1000)/1000;if(e._k!==v){e._k=v;e.style.transform=`scaleX(${v})`;}};
+  updateHUD=function(){
+    if(!F||!F.fs)return;
+    for(const f of F.fs){const i=f.idx,im=$("f"+i+"img");
+      if(im.dataset.id!==f.id){im.src=PORTRAIT[f.id]||"";im.dataset.id=f.id;}
+      sTxt($("f"+i+"name"),byId(f.id).name+(f.bot?" · бот":""));
+      sBar($("f"+i+"hp"),f.hp/f.maxHp);
+      sTxt($("f"+i+"held"),heldLabel(f));
+      const sp=$("f"+i+"sp");sBar(sp,f.sp/100);
+      const rd=f.sp>=100;if(sp._r!==rd){sp._r=rd;sp.parentElement.classList.toggle("ready",rd);}}
+    sTxt($("rounds"),F.wins[0]+" : "+F.wins[1]);sTxt($("roundLbl"),"Раунд "+F.round);
+    const solo=F.fs[1].bot,km=solo+"|"+F.mode+"|"+F.floor+"|"+CT.ver;
+    if($("keys").dataset.m!==km){$("keys").dataset.m=km;
+      $("keys1").innerHTML=ctLine(0,solo,true);
+      $("keys2").innerHTML=solo?(F.mode==="ladder"?`Этаж ${F.floor}${FLOORS<99?" из "+FLOORS:""} · бой до ${F.need} побед`:"Соперник — бот"):ctLine(1,false,false);}};
+
+  // one resize per animation frame, and only when the size really changed
+  try{removeEventListener("resize",resize);}catch(e){}
+  let rq=0,lw=-1,lh=-1;
+  const doR=()=>{rq=0;const w=stage.clientWidth,h=stage.clientHeight;if(w===lw&&h===lh)return;lw=w;lh=h;resize();};
+  const ask=()=>{if(!rq)rq=requestAnimationFrame(doR);};
+  addEventListener("resize",ask);
+  addEventListener("orientationchange",()=>{ask();setTimeout(ask,150);setTimeout(ask,500);});
+  if(window.visualViewport)visualViewport.addEventListener("resize",ask);
+  lw=stage.clientWidth;lh=stage.clientHeight;
+
+  // phones: 1.5x is plenty of pixels, the soft shadow filter is the most expensive one
+  gfxMax=function(){const d=window.devicePixelRatio||1,g=(typeof save!=="undefined"&&save&&save.gfx)||"auto";
+    return g==="sharp"?Math.min(d,TOUCH?2.5:2):g==="smooth"?Math.min(d,1):Math.min(d,1.5);};
+  if(TOUCH){renderer.shadowMap.type=THREE.PCFShadowMap;QUAL.lvl=Math.min(QUAL.lvl,2);}
+  try{applyQuality();}catch(e){}
+  scene.traverse(o=>{if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];for(const m of a)m.needsUpdate=true;}});
+})();
+
+</script>
+<script>
+if(window.__GAME_DEAD)throw new Error("game did not start");
+// ---------- more action ----------
+// 1) the touch button says «Взять» with empty hands and «Бросить» when something is in them
+// 2) New Year: snow imps (fast swarms), bigger waves, raids from the fence, falling gifts with the Festive Spirit buff,
+//    a kill streak with coin bonuses
+(function(){
+  const st=document.createElement("style");
+  st.textContent=`
+  .tb.throw{background:rgba(255,150,60,.72)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)!important;}
+  #nyStreak{position:absolute;right:12px;top:30%;text-align:right;pointer-events:none;z-index:6;font:400 clamp(18px,4.6vw,30px) var(--display);color:#ffd84a;text-shadow:0 3px 0 #000;opacity:0;transition:opacity .2s;line-height:1.15;}
+  #nyStreak.on{opacity:1;} #nyStreak small{display:block;font:500 clamp(11px,2.8vw,14px) var(--body);color:#cfe3ff;text-shadow:0 1px 0 #000;} #nyStreak.pop b{animation:nyPop .22s ease-out;} #nyStreak b{display:inline-block;}
+  @keyframes nyPop{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+  @media (max-height:520px) and (min-aspect-ratio:1/1){.zhud{top:calc(6px + env(safe-area-inset-top,0px));}
+    .fhud:has(~ .zhud:not([hidden])) .info{max-width:min(230px,25vw);} .fhud:has(~ .zhud:not([hidden])) .held{display:none;}}
+  `;
+  document.head.appendChild(st);
+  const hud=document.createElement("div");hud.id="nyStreak";$("app").appendChild(hud);
+
+  // ----- 1) grab / throw button -----
+  const gb=document.querySelector('#touch .tb[data-a="grab"]');
+  if(gb){setInterval(()=>{let t="Взять",thr=false;
+      if(F&&F.fs&&state==="fight"){const li=(F.mode==="online"&&typeof NET!=="undefined"&&NET.role==="guest")?1:0,f=F.fs[li];if(f&&!f.ko&&(f.held||f.carry)){t="Бросить";thr=true;}}
+      if(gb._t!==t){gb._t=t;gb.textContent=t;gb.classList.toggle("throw",thr);}},90);}
+
+  // ----- 2) New Year -----
+  const NA=window.NYACT={streak:0,streakT:0,best:0,evT:30,evN:0,gifts:[],hudKey:"",impCount:0};
+  NY_SPEC.gnI={id:"gnI",name:"Снежный бесёнок",outfit:"sweater",hair:"#e8f6ff",style:"gnomehat",hatColor:"#d83a4a",skin:"#cfe8f6",mv:.77,scale:.44};
+  NY_COIN.gnI=1;
+
+  // small persons: hide the tiny details, nobody sees them at this size
+  {const _np=nyPerson;nyPerson=function(kind){const z=_np.apply(this,arguments);
+    if(kind==="gnI"&&!z.lite){z.lite=1;z.p.body.traverse(o=>{if(o.isMesh&&!o.castShadow&&o.geometry.type!=="SphereGeometry")o.visible=false;});}
+    return z;};}
+
+  function nyMakeImp(c){const w=F.wave,slot=nyPerson("gnI");
+    const z=fighter("zA",9,true);z.id="gnI";z.p=slot.p;z.slot=slot;z.zombie=true;z.ny="gnI";z.boss=false;z.danceId="cheer";z.nyT=0;z.nyCd={};
+    z.maxHp=Math.round(5+1.1*w);z.hp=z.maxHp;z.dmgScale=Math.min(1.6,.45+.03*w);z.spd=Math.min(.98,.82+.01*w);z.diff=1;z.wt=0;
+    z.p.root.position.set(c.x,0,c.z);z.p.root.rotation.y=Math.atan2(c.ix-c.x,c.iz-c.z);z.riseT=1;z.nyClimb={t:0,dur:.85,x0:c.x,z0:c.z,x1:c.ix,z1:c.iz};
+    F.zs.push(z);return z;}
+  const impsAlive=()=>F.zs.filter(z=>!z.dead&&z.ny==="gnI").length;
+  window.nyPack=nyPack;function nyPack(n,c){c=c||nyClimbPoint();const alongZ=c.z===c.iz;const out=[];
+    for(let i=0;i<n;i++){const j=(Math.random()-.5)*5,d=alongZ?{x:c.x,z:c.z+j,ix:c.ix,iz:c.iz+j}:{x:c.x+j,z:c.z,ix:c.ix+j,iz:c.iz};out.push(nyMakeImp(d));}return out;}
+
+  // imps run at the tree and gnaw it, but turn on a player who gets close
+  {const _zt=zThink;zThink=function(f,o,dt){if(f.ny!=="gnI"||!F||!F.ny)return _zt.apply(this,arguments);
+    const a=f.ai,p=f.p.root.position,T=YARD.tree,dT=Math.hypot(T.x-p.x,T.z-p.z),reach=1.35*NY.treeScale+.4;
+    const op=o&&!o.ko&&o!==ZFAR?o.p.root.position:null,dO=op?Math.hypot(op.x-p.x,op.z-p.z):99;a.t-=dt;
+    if(dO<1.4)return _zt.apply(this,arguments);
+    if(dT>reach){const k=(reach-.25)/(dT||1);botSteer(f,T.x+(p.x-T.x)*k,T.z+(p.z-T.z)*k,.3,dt);}
+    else nyHitTree(f,1.4+.14*F.wave,.8,dt);};}
+
+  // wave size: more of everything, imp packs on top
+  nyWaveSize=function(w){return Math.min(100,12+6*w);};
+  {const _sp=nySpawn;nySpawn=function(boss){const z=_sp.apply(this,arguments);
+    if(!boss&&impsAlive()<14&&Math.random()<Math.min(.4,.14+.03*F.wave))nyPack(Math.min(9,3+(Math.random()*3|0)+(F.wave/4|0)));
+    return z;};}
+  // how many people may stand in the yard at once (imps count separately)
+  nyWaveStep=function(dt){const Y=F.ny;F.spawnT=999;if(F.phase!=="fight"||F.wave<=0||F.cleared)return;
+    Y.waveT-=dt;
+    if(F.toSpawn>0){Y.next-=dt;const alive=F.zs.filter(z=>!z.dead&&z.ny!=="gnI").length;
+      if(Y.next<=0&&alive<Math.min(28,8+1.6*F.wave)){const w=F.wave,R=Math.random,grp=Math.min(F.toSpawn,2+(R()<.5?1:0)+(w>=4&&R()<.5?1:0)+(w>=8&&R()<.5?1:0)+(w>=14&&R()<.5?1:0));
+        for(let i=0;i<grp;i++){const boss=Y.spawned+1===Y.bossAt;F.toSpawn--;Y.spawned++;nySpawn(boss);}Y.next=75/Y.n*grp*(.75+Math.random()*.5);updateZHud();}}
+    if(Y.waveT<=0){F.toSpawn=0;banner("Время вышло — следующая волна!",1300);zNextWave();}
+    if(((Y.hudT=(Y.hudT||0)-dt))<=0){Y.hudT=.5;updateZHud();}
+    nyEvents(dt);};
+
+  // raids and gifts: something happens every half minute
+  function nyEvents(dt){if(F.boss&&F.zs.some(z=>!z.dead&&z.boss))return;NA.evT-=dt;if(NA.evT>0)return;NA.evT=26+Math.random()*16;NA.evN++;
+    const raid=NA.evN%2===1;
+    if(raid){if(impsAlive()>10)return;const n=5+Math.min(9,F.wave);banner("Налёт бесят!",1300);beep(300,.25,"sawtooth",.05,200);shake=Math.max(shake,.25);nyPack(n);}
+    else nyGift();}
+  window.nyGift=nyGift;function nyGift(){const T=YARD.tree;let x=0,z=0;
+    for(let k=0;k<20;k++){x=-5+Math.random()*20;z=-5+Math.random()*17;if(Math.hypot(x-T.x,z-T.z)<3.6)continue;if(SOLIDS.some(r=>x>r.x0-.8&&x<r.x1+.8&&z>r.z0-.8&&z<r.z1+.8))continue;break;}
+    const g=new THREE.Group(),box=nyGiftMesh(1,1.5);g.add(box);const halo=new THREE.Mesh(new THREE.RingGeometry(.7,.95,28),new THREE.MeshBasicMaterial({color:"#ffd84a",transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));halo.rotation.x=-Math.PI/2;halo.position.y=.05;g.add(halo);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,7,8,1,true),new THREE.MeshBasicMaterial({color:"#ffe066",transparent:true,opacity:.35,depthWrite:false}));beam.position.y=3.5;g.add(beam);
+    g.position.set(x,0,z);scene.add(g);NA.gifts.push({g,box,halo,x,z,t:22});banner("Упал подарок! Забери его",1400);popText("🎁",x,3,z,"#ffd84a");beep(900,.12,"triangle",.05,500);}
+  function nyGiftsStep(dt){for(let i=NA.gifts.length-1;i>=0;i--){const q=NA.gifts[i];q.t-=dt;q.box.position.y=.25+Math.sin(F.t*4)*.12;q.box.rotation.y+=dt*1.6;q.halo.scale.setScalar(1+Math.sin(F.t*5)*.12);q.g.visible=q.t>4||Math.sin(F.t*18)>0;
+      let got=null;for(const f of F.fs){if(f.ko)continue;const r=f.p.root.position;if(Math.hypot(r.x-q.x,r.z-q.z)<1.25){got=f;break;}}
+      if(got){got.nyBuff=12;burst(q.x,1,q.z,"#ffd84a",24,6);ring(q.x,q.z,3);beep(660,.2,"triangle",.06,500);popText("ДУХ ПРАЗДНИКА!",q.x,3.2,q.z,"#ffd84a");if(!got.bot)banner("Дух праздника! Урон ×1.7",1400);
+        const hp=Math.round(got.maxHp*.2);got.hp=Math.min(got.maxHp,got.hp+hp);updateHUD();}
+      if(got||q.t<=0){scene.remove(q.g);NA.gifts.splice(i,1);}}}
+  {const _dh=doHit;doHit=function(att,def,dmg){if(att&&att.nyBuff>0&&def&&def.ny&&arguments.length>=3)arguments[2]=dmg*1.7;return _dh.apply(this,arguments);};}
+
+  // kill streak: kills within 2.5 s of each other; every fifth pays coins
+  {const _zd=zDown;zDown=function(def){const was=def&&def.zombie&&!def.dead&&def.ny&&F&&F.ny;const r=_zd.apply(this,arguments);
+    if(was&&def.dead){NA.streak=NA.streakT>0?NA.streak+1:1;NA.streakT=2.5;NA.best=Math.max(NA.best,NA.streak);
+      if(NA.streak%5===0){const c=Math.min(8,1+NA.streak/5|0)*2;F.ny.coins+=c;const p=def.p.root.position;popText(`СЕРИЯ ×${NA.streak}  +${c} 🪙`,p.x,3.6,p.z,"#ffd84a");beep(700+NA.streak*8,.14,"triangle",.05,300);updateZHud();}
+      NA.pop=1;}
+    return r;};}
+
+  function nyStreakStep(dt){let key="";
+    if(NA.streakT>0){NA.streakT-=dt;if(NA.streakT<=0)NA.streak=0;}
+    for(const f of F.fs){if(f.nyBuff>0){f.nyBuff-=dt;if(Math.random()<dt*7){const p=f.p.root.position;burst(p.x+(Math.random()-.5)*.6,.3,p.z+(Math.random()-.5)*.6,"#ffd84a",1,2);}}}
+    const me=F.fs.find(f=>!f.bot)||F.fs[0],b=me&&me.nyBuff>0?Math.ceil(me.nyBuff):0;
+    if(NA.streak>=3||b){key=(NA.streak>=3?`<b>СЕРИЯ ×${NA.streak}</b>`:"")+(b?`<small>✨ Дух праздника · ${b} с · урон ×1.7</small>`:"");}
+    if(key!==NA.hudKey){const had=!!NA.hudKey;NA.hudKey=key;hud.innerHTML=key;hud.classList.toggle("on",!!key);
+      if(key&&NA.pop&&NA.streak>=3){hud.classList.remove("pop");void hud.offsetWidth;hud.classList.add("pop");}}
+    NA.pop=0;}
+
+  // hook into the existing frame: the wave step already runs every frame in this mode
+  {const _ns=nyWaveStep;nyWaveStep=function(dt){const r=_ns.apply(this,arguments);try{nyGiftsStep(dt);nyStreakStep(dt);}catch(e){console.warn(e);}return r;};}
+  // fresh state per run, tidy at the end
+  {const _st=nyStart;nyStart=function(){NA.streak=0;NA.streakT=0;NA.best=0;NA.evT=24;NA.evN=0;NA.hudKey="";hud.classList.remove("on");hud.innerHTML="";return _st.apply(this,arguments);};}
+  {const _cl=nyCleanup;nyCleanup=function(){for(const q of NA.gifts)scene.remove(q.g);NA.gifts.length=0;NA.hudKey="";hud.classList.remove("on");for(const f of (F&&F.fs)||[])f.nyBuff=0;return _cl.apply(this,arguments);};}
+})();
 
 </script>
 </body></html>
