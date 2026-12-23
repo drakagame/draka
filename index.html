@@ -6546,7 +6546,7 @@ function nyOpen(){toMenuWorld();menuBackdrop("yard");renderZombie();show("zombie
 {const _rz=renderZombie;renderZombie=function(){const r=_rz.apply(this,arguments);const sc=$("zombie"),on=nyActive();if(!sc)return r;
   if(on&&MAPS.yard&&(!MAP||MAP.id!=="yard")){menuBackdrop("yard");showcase([save.zp0,save.zp1]);}
   const h=sc.querySelector(".phead h2"),lead=sc.querySelector("p.lead");if(!sc.dataset.orig)sc.dataset.orig=JSON.stringify([h.textContent,lead.textContent,$("zGo").textContent]);const O=JSON.parse(sc.dataset.orig);
-  h.textContent=on?"Защити Новый год":O[0];lead.textContent=on?"Гномы лезут через забор рубить ёлку. Бей их так, чтобы летели кеглями в других. После каждой волны выбирай 1 усиление из 3: молнии, хлопушки, вихрь снежков и другие. Копи заряд и запускай гигантский снежный ком. Каждые 5 волн — босс. Монеты забега: почини ёлку, выпей какао у дома, поставь снеговика. Сломают ёлку — праздник отменён.":O[1];
+  h.textContent=on?"Защити Новый год":O[0];lead.textContent=on?"Не дай гномам срубить ёлку! После каждой волны выбирай суперсилу, копи заряд на снежный ком, каждая 5-я волна — босс.":O[1];
   $("zGo").textContent=on?"Защитить праздник":O[2];$("zGo").onclick=()=>on?nyStart(save.zp0,save.zp1,save.zbot!==false):zombieStart(save.zp0,save.zp1,save.zbot!==false);
   if(on&&save.zbest)$("zBest").textContent=`Рекорд: ${save.zbest} ${plural(save.zbest,"волна","волны","волн")}`;return r;};}
 // during the holiday the defence is open to everyone from the very first launch
@@ -6697,7 +6697,7 @@ if(window.__GAME_DEAD)throw new Error("game did not start");
 
   // ----- 1) grab / throw button -----
   const gb=document.querySelector('#touch .tb[data-a="grab"]');
-  if(gb){setInterval(()=>{let t="Взять",thr=false;
+  if(gb){setInterval(()=>{if(window.__GRABLBL)return;let t="Взять",thr=false;
       if(F&&F.fs&&state==="fight"){const li=(F.mode==="online"&&typeof NET!=="undefined"&&NET.role==="guest")?1:0,f=F.fs[li];if(f&&!f.ko&&(f.held||f.carry)){t="Бросить";thr=true;}}
       if(gb._t!==t){gb._t=t;gb.textContent=t;gb.classList.toggle("throw",thr);}},90);}
 
@@ -7098,6 +7098,81 @@ if(window.__GAME_DEAD)throw new Error("game did not start");
   {const _ud=updateDebris,cap=TOUCH?36:110;updateDebris=function(dt){while(DEBRIS.length>cap)scene.remove(DEBRIS.shift().m);for(let i=DEBRIS.length-1;i>=0;i--){const d=DEBRIS[i];if(d.rest&&(d.rt=(d.rt||0)+dt)>5){scene.remove(d.m);DEBRIS.splice(i,1);}}return _ud.apply(this,arguments);};}
   // the wave panel is rebuilt only when its text changes
   {const z=$("zhud");let k="";const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");Object.defineProperty(z,"innerHTML",{configurable:true,get(){return d.get.call(this);},set(v){if(v===k)return;k=v;d.set.call(this,v);}});}
+})();
+
+</script>
+<script>
+if(window.__GAME_DEAD)throw new Error("game did not start");
+// ---------- polish: what you are about to pick up is lit and named, the hand reaches further, thrown things can be
+// caught, the screen reads on bright maps, nothing hangs in front of the fighters, the holiday mode is first on the home screen ----------
+(function(){
+  const st=document.createElement("style");
+  st.textContent=`
+  .tb{background:rgba(24,26,44,.55)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 3px 10px rgba(0,0,0,.25)!important;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);line-height:1.1;}
+  .tb.big{background:rgba(226,72,110,.82)!important;} .tb[data-a="ult"]{background:rgba(62,98,214,.72)!important;} .tb.dz{background:rgba(226,72,110,.45)!important;}
+  .tb.throw{background:rgba(240,130,40,.9)!important;} .tb.near{background:rgba(214,160,20,.92)!important;box-shadow:inset 0 0 0 2px #fff3b0,0 0 14px rgba(255,216,74,.65)!important;}
+  .tb.catch{background:rgba(60,190,90,.95)!important;box-shadow:inset 0 0 0 3px #fff,0 0 22px #7ee03a!important;transform:scale(1.12);}
+  .tb small{display:block;font:500 9.5px/1.05 var(--body);max-width:62px;margin:2px auto 0;overflow:hidden;text-overflow:ellipsis;}
+  #tjoy{background:rgba(24,26,44,.45)!important;}
+  .fbar .info{background:rgba(16,18,32,.62)!important;} .fhud .rounds{background:rgba(16,18,32,.62);border-radius:12px;padding:5px 9px;}
+  .toast{white-space:normal!important;text-align:center;width:max-content;text-wrap:balance;background:rgba(16,18,32,.72);border-radius:12px;padding:6px 14px;text-shadow:0 1px 0 #000;font-size:clamp(13px,3.4vw,18px);}
+  @media (max-width:440px){.hubTop{gap:6px!important;}.hubTop button.ib,.hubTop #tMusic,.hubTop #tWorlds,.hubTop #tCtrl,.hubTop #tSound,.hubTop #tHelp{width:34px!important;height:34px!important;min-width:0!important;padding:0!important;}}
+  #crRankNext{margin-top:4px;} .crrank b{display:block;} .crrank small{display:block;}
+  #goZombie.nyfirst{order:-1;min-width:236px;box-shadow:inset 0 0 0 2px #ffd84a,0 0 18px rgba(255,216,74,.35);} #goZombie.nyfirst::after{content:"НОВОЕ";position:absolute;left:12px;top:10px;font:400 11px var(--display);background:#ff4a5a;color:#fff;border-radius:7px;padding:3px 7px;animation:nyNew 1s infinite alternate;}
+  #goZombie.nyfirst b{color:#ffd84a;position:relative;z-index:2;} #goZombie.nyfirst span{position:relative;z-index:2;color:#fff;} #goZombie.nyfirst em{z-index:2;} #goZombie.nyfirst{background-blend-mode:normal;} #goZombie.nyfirst .nyshade{position:absolute;inset:35% 0 0 0;background:linear-gradient(transparent,rgba(8,14,40,.92) 55%);border-radius:inherit;z-index:1;}
+  @keyframes nyNew{to{transform:scale(1.1);}}
+  `;document.head.appendChild(st);
+
+  // ---------- 1) the item within reach ----------
+  const REACH=2.9,offline=()=>F&&F.mode!=="online";
+  const col=d=>d>=30?"#ff5a5a":d>=20?"#ff9a3a":d>=10?"#ffd84a":"#ffffff";
+  function pickable(f,max){let best=null,bs=1e9;const p=f.p.root.position;for(const pr of PROPS){if(!pr.alive||pr.held||pr.static||(pr.vel&&pr.owner)||!pr.g.visible)continue;
+      if(pr.type==="person"&&(pr.vel||pr.person.down>0||pr.person.rise<1||pr.person===F.jan||pr.person===F.helper))continue;
+      const q=pr.g.position,d=Math.hypot(q.x-p.x,q.z-p.z);if(d>max)continue;const D=PDEF[pr.type],face=((q.x-p.x)*Math.sin(f.p.root.rotation.y)+(q.z-p.z)*Math.cos(f.p.root.rotation.y))/(d||1);
+      const s=d-(D.dmg||0)*.012-face*.35;if(s<bs){bs=s;best=pr;}}return best;}
+  // something thrown at this fighter, close enough to catch
+  function incoming(f){const p=f.p.root.position;for(const pr of PROPS){if(!pr.alive||pr.held||!pr.vel||!pr.owner||pr.owner===f||pr.type==="person")continue;const q=pr.g.position,dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz),v=Math.hypot(pr.vel.x,pr.vel.z);
+      if(v<4||d>3.6||q.y>3)continue;if((dx*pr.vel.x+dz*pr.vel.z)/(d*v||1)<.75)continue;if(PDEF[pr.type].fuse&&pr.fuse<.35)continue;return pr;}return null;}
+  const MK=new THREE.Group();MK.visible=false;scene.add(MK);
+  const rm=new THREE.MeshBasicMaterial({color:"#ffd84a",transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}),rg=new THREE.Mesh(new THREE.RingGeometry(.86,1,36),rm);rg.rotation.x=-Math.PI/2;MK.add(rg);
+  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.13,.26,4),new THREE.MeshBasicMaterial({color:"#ffd84a"}));arrow.rotation.x=Math.PI;MK.add(arrow);
+  const lab=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));lab.renderOrder=22;lab.scale.set(1.7,.64,1);MK.add(lab);
+  const S=window.POLISH={near:null,inc:null};
+  function radius(pr){if(pr._rad)return pr._rad;let r=.45;try{const b=new THREE.Box3().setFromObject(pr.g);r=Math.max(.36,Math.min(1.1,Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*.6));}catch(e){}return pr._rad=r;}
+  // a label as wide as its text, so long names stay readable
+  const LT=new Map();function label(txt,c){const k=txt+c;let r=LT.get(k);if(r)return r;const cv=document.createElement("canvas"),g=cv.getContext("2d"),f="52px 'Russo One',sans-serif";g.font=f;const w=Math.min(1024,Math.ceil(g.measureText(txt).width)+36);cv.width=w;cv.height=76;g.fillStyle="rgba(14,16,30,.78)";g.beginPath();const q=20;g.moveTo(q,0);g.arcTo(w,0,w,76,q);g.arcTo(w,76,0,76,q);g.arcTo(0,76,0,0,q);g.arcTo(0,0,w,0,q);g.fill();g.font=f;g.textAlign="center";g.textBaseline="middle";g.fillStyle=c;g.fillText(txt,w/2,41);const t=tex(cv);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;r={t,w:w/76};LT.set(k,r);return r;}
+  const nm=pr=>pr.type==="person"?pr.person.c.name:PDEF[pr.type].name;
+  let t=0;function mark(dt){t+=dt;let f=null;if(F&&F.fs&&state==="fight"&&F.phase==="fight"){const li=F.mode==="online"&&typeof NET!=="undefined"&&NET.role==="guest"?1:0;f=F.fs[li];if(f&&f.bot)f=null;}
+    let pr=null;S.inc=null;if(f&&!f.ko&&!f.held&&!f.carry&&!f.pick&&!f.carriedBy){S.inc=offline()?incoming(f):null;pr=pickable(f,offline()?REACH:1.4);}
+    S.near=pr;MK.visible=!!pr;if(!pr)return;const q=pr.g.position,D=PDEF[pr.type],c=col(D.dmg||0),r=radius(pr)*(1+Math.sin(t*6)*.06);MK.position.set(q.x,0,q.z);rg.position.y=Math.max(.03,q.y>.5?q.y-.02:.03);rg.scale.set(r,r,r);
+    const top=q.y+(pr.type==="person"?2.7:Math.min(1.5,radius(pr)*1.3)+.35);arrow.position.y=top+Math.abs(Math.sin(t*5))*.16;arrow.rotation.y=t*2;const k=nm(pr)+c;if(S.k!==k){S.k=k;rm.color.set(c);arrow.material.color.set(c);const m=label(nm(pr),c);lab.material.map=m.t;lab.material.needsUpdate=true;lab.scale.set(.46*m.w,.46,1);}lab.position.y=top+.52;}
+  {const _fx=fxUpdate;fxUpdate=function(dt){try{mark(dt||.016);}catch(e){}return _fx.apply(this,arguments);};}
+
+  // ---------- 2) the hand reaches further: the fighter steps to the thing by himself ----------
+  // 3) and a thing thrown at you can be caught with the same button
+  {const _sp=startPick;startPick=function(f){if(!offline()||f.bot||f.zombie)return _sp.apply(this,arguments);
+      const inc=incoming(f);if(inc&&(typeof propWt!=="function"||!f.st||propWt(inc)<=f.st.pow)){const by=inc.owner,p=f.p.root.position;inc.vel=null;inc.owner=null;inc.spin=0;inc.rico=0;inc.held=f;inc.lastBy=f;f.held=inc;f.cd=Math.min(f.cd,.05);f.sp=Math.min(100,f.sp+15);f.invuln=Math.max(f.invuln,.25);if(by)f.p.root.rotation.y=Math.atan2(by.p.root.position.x-p.x,by.p.root.position.z-p.z);
+        popText("ПОЙМАЛ!",p.x,3.3,p.z,"#7ee03a");burst(p.x,1.6,p.z,"#7ee03a",14,5);ring(p.x,p.z,1.8);beep(720,.14,"triangle",.07,420);noise(.06,.2,900);updateHUD();return;}
+      const pr=pickable(f,REACH);if(!pr)return _sp.apply(this,arguments);const q=pr.g.position,p=f.p.root.position,d=Math.hypot(q.x-p.x,q.z-p.z);
+      if(d<1.3)return near(_sp,f,pr,arguments);f.goPick={pr,t:0};};
+    // the original takes the closest thing; make it take the marked one
+    function near(fn,f,pr,args){const _n=nearestProp;nearestProp=function(){return pr;};try{return fn.apply(null,args);}finally{nearestProp=_n;}}
+    const _rm=readMove;readMove=function(i){const mv=_rm.apply(this,arguments),f=F&&F.fs&&F.fs[i];if(!f||!f.goPick)return mv;const g=f.goPick,pr=g.pr,p=f.p.root.position,q=pr.g.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)||1;g.t+=.016;
+      if(!pr.alive||pr.held||f.held||f.stun>0||f.ko||g.t>1.1||(mv.on&&(mv.x*dx+mv.z*dz)/d<-.3)){f.goPick=null;return mv;}
+      if(d<1.25){f.goPick=null;near(_sp,f,pr,[f]);return {x:0,z:0,on:false};}return {x:dx/d,z:dz/d,on:true};};}
+  // the button says what will happen
+  {const gb=document.querySelector('#touch .tb[data-a="grab"]');let k0="";if(gb){window.__GRABLBL=1;setInterval(()=>{let a="Взять",b="",c="";if(F&&F.fs&&state==="fight"){const li=(F.mode==="online"&&typeof NET!=="undefined"&&NET.role==="guest")?1:0,f=F.fs[li];if(f&&!f.ko){if(f.held||f.carry){a="Бросить";c="throw";if(f.held)b=nm(f.held);}else if(S.inc){a="ЛОВИ!";c="catch";}else if(S.near){b=nm(S.near);c="near";}}}
+      const k=a+b+c;if(k===k0)return;k0=k;gb.textContent=a;if(b){const s=document.createElement("small");s.textContent=b;gb.appendChild(s);}gb.classList.toggle("throw",c==="throw");gb.classList.toggle("near",c==="near");gb.classList.toggle("catch",c==="catch");},60);}}
+
+  // ---------- 4) maps ----------
+  // the unfinished floor of girders above the construction site hid the fighters
+  try{MAPS.site.group.updateMatrixWorld(true);MAPS.site.group.traverse(n=>{if(n.isMesh&&!n.__bkMerged){const b=new THREE.Box3().setFromObject(n);if(b.min.y>6.5&&b.max.y<7.5&&b.max.z>-4)n.visible=false;}});}catch(e){}
+  // on a tall phone screen the camera saw a black void in front of the room: the floor goes on there
+  for(const [id,c] of [["office","#54565a"],["ship","#030409"],["warehouse","#45443c"],["gym","#8a6638"]]){const m=MAPS[id];if(!m)continue;const g=new THREE.Mesh(new THREE.PlaneGeometry(140,44),new THREE.MeshLambertMaterial({color:c}));g.rotation.x=-Math.PI/2;g.position.set(5,-.03,ROOM.z1+21.8);g.userData.noBake=true;m.group.add(g);const e=new THREE.Mesh(new THREE.BoxGeometry(140,.02,.16),new THREE.MeshBasicMaterial({color:"#2b2d33"}));e.position.set(5,0,ROOM.z1+.3);e.userData.noBake=true;m.group.add(e);}
+
+  // ---------- 5) home: the holiday first ----------
+  function first(){const g=$("goZombie");if(!g)return;const on=typeof nyActive==="function"&&nyActive();g.classList.toggle("nyfirst",on);if(on&&g.parentNode&&g.parentNode.firstElementChild!==g){g.parentNode.prepend(g);g.parentNode.scrollLeft=0;}if(on&&!g.querySelector(".nyshade")){const d=document.createElement("i");d.className="nyshade";g.appendChild(d);}if(on){const s=g.querySelector("span");if(s)s.textContent="Гномы, суперсилы, боссы";}}
+  {const _sh=showHome;showHome=function(){const r=_sh.apply(this,arguments);try{first();}catch(e){}return r;};const _ht=hubTab;hubTab=function(){const r=_ht.apply(this,arguments);try{first();}catch(e){}return r;};try{first();}catch(e){}}
 })();
 
 </script>
