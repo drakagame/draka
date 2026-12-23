@@ -1494,7 +1494,7 @@ function animatePerson(p,dt,moving,o={}){
   if(o.hold){const sw2=o.swing||0;
     if(o.hold==="over"){lA=[-2.85+sw2,0,.25];rA=[-2.85+sw2,0,-.25];bend+=sw2>0?-.15:-sw2*.35;}
     else if(o.hold==="two"){lA=[-1.2+sw2,0,.38];rA=[-1.2+sw2,0,-.38];bend+=Math.max(0,-sw2)*.25;}
-    else{rA=[-1.1+sw2,0,-.15];lA=o.guard?[-1.05,0,.55]:[-sw*.9-.2,0,.1];bend+=Math.max(0,-sw2)*.2;twist=sw2*.25;}}
+    else{const wu=Math.max(0,sw2)/.9,st=Math.max(0,-sw2)/1.5,lg=o.long;rA=[-.5-wu*1.75-st*(lg?.5:.85)-(lg?0:sw*-.25),lg?-.55+wu*.3+st*.2:-.12,-.1];o.elbR=lg?-1.05+wu*.1+st*.6:-1.1+wu*.2+st*.95;lA=o.guard?[-1.05,0,.55]:[-sw*.9-.2,0,.1];bend+=st*.3-wu*.1;twist=wu*.35-st*(lg?.05:.4);}}
   if(o.reach!=null){const r=o.reach,low=o.low;bend=lerp(bend,low?1.05:.45,r);by-=r*(low?.22:.05);lA=[lerp(lA[0],-.55,r),0,.18];rA=[lerp(rA[0],-.55,r),0,-.18];lL=lerp(lL,.45,r);rL=lerp(rL,-.25,r);}
   if(o.throwWind!=null){const k=o.throwWind;rA=[lerp(rA[0],1.2,k),0,-.15];lA=[lerp(lA[0],-.6,k),0,.3];twist=.5*k;bend=-.15*k;}
   if(o.kneel){bend=.6;by=-.28;lA=[-1.25,0,.1];rA=[-1.4+Math.sin(t*3)*.1,0,-.1];lL=.9;rL=-.2;}
@@ -1510,10 +1510,10 @@ function animatePerson(p,dt,moving,o={}){
   if(o.guard){lA[0]+=Math.sin(t*5.2+p.seed)*.05;rA[0]+=Math.sin(t*5.2+p.seed+1.7)*.05;by+=Math.sin(t*5.2+p.seed)*.012;}
   let eL=-.1,eR=-.1;
   if(calm){eL=-(.1+w*(.15+.55*Math.max(0,-lA[0])));eR=-(.1+w*(.15+.55*Math.max(0,-rA[0])));}
-  if(o.guard){eL=eR=-.95;if(o.hold==="one")eL=-.95,eR=-.05;}
+  if(o.guard){eL=eR=-.95;if(o.hold==="one")eL=-.95;}
   if(o.cheer){eL=-.45-Math.sin(t*9)*.2;eR=-.45-Math.sin(t*9+1)*.2;}
   if(o.punch!=null){eL=-1.0;eR=o.elbR!=null?o.elbR:-.3;}
-  if(o.hold){eL=o.hold==="one"?(o.guard?-.9:-.2):-.05;eR=o.hold==="one"?-.04:-.05;}
+  if(o.hold){eL=o.hold==="one"?(o.guard?-.9:-.2):-.05;eR=o.hold==="one"?o.elbR:-.05;}
   if(o.reach!=null){eL=eR=lerp(eL,-.45,o.reach);}
   if(o.throwWind!=null){eR=lerp(eR,-.9,o.throwWind);}
   if(o.dash){eL=eR=-.7;}if(o.kneel){eL=-.6;eR=-.5;}if(o.sweep){eL=-.3;eR=-.5;}
@@ -1590,7 +1590,7 @@ function burst(x,y,z,color,n=12,spd=6){const P=fxPool(color);for(let i=0;i<n;i++
 const FLASHTEX=(function(){const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.4,"rgba(255,240,180,.8)");gr.addColorStop(1,"rgba(255,200,80,0)");g.fillStyle=gr;g.fillRect(0,0,64,64);return tex(c);})();
 function flash(x,y,z,size){
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:FLASHTEX,depthTest:false,transparent:true}));s.position.set(x,y,z);s.scale.setScalar(size);s.renderOrder=20;scene.add(s);POPS.push({s,t:0,life:.14,grow:size*1.6,vy:0});}
-const POPTEX=new Map();function popTex(txt,color){const k=txt+"|"+color;let t=POPTEX.get(k);if(t)return t;const c=document.createElement("canvas");c.width=256;c.height=96;const g=c.getContext("2d");g.font="64px 'Russo One',sans-serif";g.textAlign="center";g.lineWidth=10;g.strokeStyle="#141518";g.strokeText(txt,128,70);g.fillStyle=color;g.fillText(txt,128,70);t=tex(c);if(POPTEX.size<300)POPTEX.set(k,t);return t;}
+const POPTEX=new Map();function popTex(txt,color){const k=txt+"|"+color;let t=POPTEX.get(k);if(t)return t;const c=document.createElement("canvas");c.width=256;c.height=96;const g=c.getContext("2d");g.font="64px 'Russo One',sans-serif";{const tw=g.measureText(txt).width;if(tw>240)g.font=Math.floor(64*240/tw)+"px 'Russo One',sans-serif";}g.textAlign="center";g.lineWidth=10;g.strokeStyle="#141518";g.strokeText(txt,128,70);g.fillStyle=color;g.fillText(txt,128,70);t=tex(c);if(POPTEX.size<300)POPTEX.set(k,t);return t;}
 function popText(txt,x,y,z,color){
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:popTex(txt,color),depthTest:false,transparent:true}));s.position.set(x,y,z);s.scale.set(1.6,.6,1);s.renderOrder=21;scene.add(s);POPS.push({s,t:0,life:.8,vy:1.6});}
 
@@ -2423,7 +2423,7 @@ function stepFighter(f,o,dt){const r=f.p.root,pos=r.position;
       if(f.pick)Object.assign(o2,{reach:Math.sin(Math.min(1,f.pick.t/f.pick.dur)*Math.PI*.85),low:f.pick.low});
       else if(f.carry)Object.assign(o2,{hold:"over",swing:0});
       else if(f.danceT>0){const dz=f.danceNow||danceFor(f);if(dz==="cheer")o2.cheer=true;else Object.assign(o2,{dance:dz,snap:true});}
-      else if(f.held)Object.assign(o2,{hold:PDEF[f.held.type].hold,swing:f.swing>0?swingCurve(s):0,guard:!moving,throwWind:f.thr?f.thr.t/f.thr.dur:null,snap:f.swing>0});
+      else if(f.held)Object.assign(o2,{hold:PDEF[f.held.type].hold,long:LONG.has(f.held.type),swing:f.swing>0?swingCurve(s):0,guard:!moving,throwWind:f.thr?f.thr.t/f.thr.dur:null,snap:f.swing>0});
       else if(won){const dz=danceFor(f);if(dz==="cheer")o2.cheer=true;else Object.assign(o2,{dance:dz,snap:true});}else if(f.swing>0)Object.assign(o2,{punch:s,snap:true});else if(!moving&&F.phase==="fight")o2.guard=true;
       animatePerson(f.p,dt,moving,o2);}
     if(!f.ko){if(o===ZFAR)look(f.p,pos.x+Math.sin(r.rotation.y)*5,pos.z+Math.cos(r.rotation.y)*5,dt);else look(f.p,o.p.root.position.x,o.p.root.position.z,dt);}
@@ -6519,14 +6519,14 @@ function nyWaveStep(dt){const Y=F.ny;F.spawnT=999;if(F.phase!=="fight"||F.wave<=
 function nyStart(p0,p1,bot){NY.starting=true;try{zombieStart(p0,p1,bot);}finally{NY.starting=false;}
   F.ny={hp:500,max:500,coins:0,repairs:0,turrets:0,hurt:0};GAME.ny=true;nyBuildTree();nyTreeUpd();
   F.fs[0].p.root.position.set(3.3,0,6.6);F.fs[1].p.root.position.set(6.7,0,6.6);for(const f of F.fs)f.p.root.rotation.y=Math.PI;
-  banner("Защити Новый год!",1600);updateZHud();setTimeout(()=>{if(F&&F.ny&&state==="fight")pwHint("Гномы лезут через забор к ёлке! Монеты с гномов: почини ёлку, выпей какао у дома, поставь снеговика.");},1700);}
+  banner("Защити Новый год!",1600);updateZHud();setTimeout(()=>{if(F&&F.ny&&state==="fight")pwHint("Защищай ёлку! Бей гномов так, чтобы они летели в других. На монеты чини ёлку и ставь снеговиков.");},1700);}
 {const _ze=zombieEnd;zombieEnd=function(){if(!F||!F.ny)return _ze.apply(this,arguments);
   ygGameplay(false);const waves=Math.max(0,F.wave-(F.cleared?0:1)),Y=F.ny;track("match",1,F.fs[0]);submitScore("zombie",waves,F.fs[0].id);
   for(const z of F.zs){z.p.root.visible=false;z.p.root.scale.setScalar(1);z.slot.busy=false;}for(const h of ZPICK.hp)scene.remove(h.m);ZPICK.hp.length=0;$("zhud").hidden=true;
   const left=Y.coins;nyCleanup();
   state="result";$("rTitle").textContent=Y.hp<=0?`Ёлку сломали на волне ${F.wave}`:`Продержались волн: ${waves}`;$("rImg").src=PORTRAIT[F.fs[0].id];
   $("rLead").textContent=`Гномов побеждено: ${F.kills}. Ёлка ${Y.hp>0?`выстояла (${Math.ceil(Y.hp)}/${Y.max})`:"сломана"}, починок: ${Y.repairs}, снеговиков: ${Y.turrets}.${Y.saved10?" Праздник спасён — 10 волн выстояли!":""} Рекорд: ${save.zbest||0} ${plural(save.zbest||0,"волна","волны","волн")}.`;
-  if(left>0)reward(left,"Монеты забега");
+  if(left>0)reward(Math.max(1,Math.round(left/6)),"Монеты забега: "+left+" → 6 к 1");
   $("rList").innerHTML=(F.rewards.length?F.rewards:[{n:0,why:"Монет нет — попробуй ещё"}]).map(r=>`<div class="q"><div><b>${r.why}</b></div><span class="rw"><i class="coin"></i>+${r.n}</span></div>`).join("");
   $("rTotal").textContent=`Всего: ${F.earned||0}`;$("rNext").textContent="Ещё раз";$("rDouble").hidden=!YG.sdk||!F.earned;$("rDouble").disabled=false;$("rChance").hidden=true;$("rShare").hidden=YG.kind!=="vk";$("rRank").hidden=false;RATE.mode="zombie";
   $("rNext").onclick=()=>ygFullscreen(()=>nyStart(GAME.p0,GAME.p1,GAME.bot));persist(true);show("result");};}
@@ -6546,7 +6546,7 @@ function nyOpen(){toMenuWorld();menuBackdrop("yard");renderZombie();show("zombie
 {const _rz=renderZombie;renderZombie=function(){const r=_rz.apply(this,arguments);const sc=$("zombie"),on=nyActive();if(!sc)return r;
   if(on&&MAPS.yard&&(!MAP||MAP.id!=="yard")){menuBackdrop("yard");showcase([save.zp0,save.zp1]);}
   const h=sc.querySelector(".phead h2"),lead=sc.querySelector("p.lead");if(!sc.dataset.orig)sc.dataset.orig=JSON.stringify([h.textContent,lead.textContent,$("zGo").textContent]);const O=JSON.parse(sc.dataset.orig);
-  h.textContent=on?"Защити Новый год":O[0];lead.textContent=on?"Снежный двор, в центре — ёлка. Злые гномы лезут через забор и рубят её, снежкомёты бьют издалека. Волна идёт до 2 минут, с каждой волной гномов больше; перебьёшь всех раньше — бонус и следующая волна сразу. Каждые 5 волн — босс: Король гномов, на 10-й Снежный великан, на 20-й Повелитель метели. С гномов падают монеты забега: почини ёлку (каждая починка дороже), выпей какао у дома за 25 — полное здоровье, поставь снеговика-защитника. Налёты бесят по забору, подарки с неба дают «Дух праздника» (урон ×1.7), серия убийств приносит монеты. Сломают ёлку — праздник отменён.":O[1];
+  h.textContent=on?"Защити Новый год":O[0];lead.textContent=on?"Гномы лезут через забор рубить ёлку. Бей их так, чтобы летели кеглями в других. После каждой волны выбирай 1 усиление из 3: молнии, хлопушки, вихрь снежков и другие. Копи заряд и запускай гигантский снежный ком. Каждые 5 волн — босс. Монеты забега: почини ёлку, выпей какао у дома, поставь снеговика. Сломают ёлку — праздник отменён.":O[1];
   $("zGo").textContent=on?"Защитить праздник":O[2];$("zGo").onclick=()=>on?nyStart(save.zp0,save.zp1,save.zbot!==false):zombieStart(save.zp0,save.zp1,save.zbot!==false);
   if(on&&save.zbest)$("zBest").textContent=`Рекорд: ${save.zbest} ${plural(save.zbest,"волна","волны","волн")}`;return r;};}
 // during the holiday the defence is open to everyone from the very first launch
@@ -6644,6 +6644,40 @@ if(window.__GAME_DEAD)throw new Error("game did not start");
 </script>
 <script>
 if(window.__GAME_DEAD)throw new Error("game did not start");
+// ---------- things are held by the hands: a one-handed item sits in the palm and follows it, long tools are held with
+// both hands, big things are carried with a hand on each side ----------
+(function(){
+  const V=THREE.Vector3,H=new V(),D=new V(),T=new V(),L=new V(),U=new V(),Q=new THREE.Quaternion(),E=new THREE.Euler(0,0,0,"YXZ"),W={},A1=.36,A2=.36,AL=A1+A2-.01;
+  const width=pr=>{if(W[pr.type]===undefined){let w=.25;try{const q=pr.g.quaternion.clone(),p=pr.g.position.clone();pr.g.quaternion.identity();pr.g.position.set(0,0,0);pr.g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(pr.g);w=Math.max(.13,Math.min(.4,(b.max.x-b.min.x)/2));pr.g.quaternion.copy(q);pr.g.position.copy(p);}catch(e){}W[pr.type]=w;}return W[pr.type];};
+  // two-bone reach: put the palm of arm i on a point of the world
+  function reach(p,i,pt,k=1.24){const a=p.arms[i],e=a.userData.elb;if(!e)return;L.copy(pt);a.parent.worldToLocal(L);L.sub(a.position);const d0=L.length();if(d0<.05)return;
+    const s=Math.max(1,Math.min(k,d0/AL)),d=Math.min(d0/s,AL),c=Math.max(-1,Math.min(1,(d*d-A1*A1-A2*A2)/(2*A1*A2))),b=Math.acos(c);
+    U.set(0,-A1-A2*Math.cos(b),A2*Math.sin(b)).normalize();a.quaternion.setFromUnitVectors(U,L.normalize());e.rotation.set(-b,0,0);a.scale.setScalar(1);a.scale.y=s;a.userData.st=1;}
+  const relax=p=>{for(const a of p.arms)if(a.userData.st){a.userData.st=0;a.scale.setScalar(1);}};
+  function palm(p,out){const e=p.arms[1].userData.elb;e.updateWorldMatrix(true,false);return e.localToWorld(out.set(0,-.37,.03));}
+  const gun=(d,pr)=>d.gun&&pr.ammo>0&&d.hold!=="over";
+  function inHand(f,pr){const p=f.p,d=PDEF[pr.type],o=holdTarget(f,pr);if(d.hold!=="one"||gun(d,pr)||!p.arms[1].userData.elb)return o;
+    palm(p,H);const sc=f.swing>0?swingCurve(1-f.swing/f.swingDur):0,st=Math.max(0,-sc)/1.5,wu=Math.max(0,sc)/.9,yaw=o.yaw+p.hip.rotation.y,phi=p.arms[1].rotation.x+p.arms[1].userData.elb.rotation.x+p.hip.rotation.x;
+    let th=Math.max(-.6,Math.min(2.3,.8-.62*(phi+1.5)-st*1.25));
+    if(LONG.has(pr.type)){const y=yaw-.42*(1-st)*(1-wu*.6);D.set(Math.sin(y)*Math.cos(th),Math.sin(th),Math.cos(y)*Math.cos(th));const g=.06;
+      return {x:H.x-D.x*g,y:H.y-D.y*g-.05*Math.cos(th),z:H.z-D.z*g,rx:0,ry:y-Math.PI/2,rz:th,yaw:o.yaw,D:1};}
+    const up=UPRIGHT.has(pr.type),flat=pr.type==="keyboard"||pr.type==="skateboard"?-1.1:0;
+    return {x:H.x+Math.sin(yaw)*.05,y:H.y-.04,z:H.z+Math.cos(yaw)*.05,rx:up?Math.PI/2-th-.35:-wu*.9+st*1.1+flat,ry:yaw,rz:0,yaw:o.yaw};}
+  {const _pf=poseFor;poseFor=function(f,pr){return pr.type==="person"?_pf(f,pr):inHand(f,pr);};}
+  heldPose=function(f){const p=f.p,pr=f.held;if(!pr){relax(p);return;}const o=poseFor(f,pr),d=PDEF[pr.type];pr.g.position.set(o.x,o.y,o.z);E.set(o.rx,o.ry,o.rz);pr.g.quaternion.setFromEuler(E);
+    if(pr.type==="person"||!p.arms[1].userData.elb||f.thr){relax(p);return;}p.arms[1].updateWorldMatrix(true,false);p.arms[0].updateWorldMatrix(true,false);
+    if(o.D){palm(p,T);T.addScaledVector(D,.34);reach(p,0,T);return;}
+    const sx=Math.cos(o.yaw),sz=-Math.sin(o.yaw),fx=Math.sin(o.yaw),fz=Math.cos(o.yaw);
+    if(gun(d,pr)){T.set(o.x-fx*.04,o.y-.02,o.z-fz*.04);reach(p,1,T);T.set(o.x+fx*.26,o.y,o.z+fz*.26);reach(p,0,T);return;}
+    if(d.hold==="one"){relax(p);return;}
+    const w=width(pr),h=d.hold==="over"?.03:.14;for(const i of [0,1]){const s=(i?1:-1)*w;T.set(o.x+sx*s,o.y+h,o.z+sz*s);reach(p,i,T,1.32);}};
+  // empty hands: undo the stretch
+  {const _sf=stepFighter;stepFighter=function(f){const r=_sf.apply(this,arguments);if(!f.held&&f.p&&f.p.arms)relax(f.p);return r;};}
+})();
+
+</script>
+<script>
+if(window.__GAME_DEAD)throw new Error("game did not start");
 // ---------- more action ----------
 // 1) the touch button says «Взять» with empty hands and «Бросить» when something is in them
 // 2) New Year: snow imps (fast swarms), bigger waves, raids from the fence, falling gifts with the Festive Spirit buff,
@@ -6704,14 +6738,14 @@ if(window.__GAME_DEAD)throw new Error("game did not start");
     Y.waveT-=dt;
     if(F.toSpawn>0){Y.next-=dt;const alive=F.zs.filter(z=>!z.dead&&z.ny!=="gnI").length;
       if(Y.next<=0&&alive<Math.min(28,8+1.6*F.wave)){const w=F.wave,R=Math.random,grp=Math.min(F.toSpawn,2+(R()<.5?1:0)+(w>=4&&R()<.5?1:0)+(w>=8&&R()<.5?1:0)+(w>=14&&R()<.5?1:0));
-        for(let i=0;i<grp;i++){const boss=Y.spawned+1===Y.bossAt;F.toSpawn--;Y.spawned++;nySpawn(boss);}Y.next=75/Y.n*grp*(.75+Math.random()*.5);updateZHud();}}
+        for(let i=0;i<grp;i++){const boss=Y.spawned+1===Y.bossAt;F.toSpawn--;Y.spawned++;nySpawn(boss);}Y.next=Math.min(62,28+3*F.wave)/Y.n*grp*(.75+Math.random()*.5);updateZHud();}}
     if(Y.waveT<=0){F.toSpawn=0;banner("Время вышло — следующая волна!",1300);zNextWave();}
     if(((Y.hudT=(Y.hudT||0)-dt))<=0){Y.hudT=.5;updateZHud();}
     nyEvents(dt);};
 
   // raids and gifts: something happens every half minute
-  function nyEvents(dt){if(F.boss&&F.zs.some(z=>!z.dead&&z.boss))return;NA.evT-=dt;if(NA.evT>0)return;NA.evT=26+Math.random()*16;NA.evN++;
-    const raid=NA.evN%2===1;
+  function nyEvents(dt){if(F.boss&&F.zs.some(z=>!z.dead&&z.boss))return;NA.evT-=dt;if(NA.evT>0)return;NA.evT=15+Math.random()*9;NA.evN++;
+    if(window.NYX&&NYX.event(NA.evN))return;const raid=NA.evN%2===1;
     if(raid){if(impsAlive()>10)return;const n=5+Math.min(9,F.wave);banner("Налёт бесят!",1300);beep(300,.25,"sawtooth",.05,200);shake=Math.max(shake,.25);nyPack(n);}
     else nyGift();}
   window.nyGift=nyGift;function nyGift(){const T=YARD.tree;let x=0,z=0;
@@ -6745,30 +6779,325 @@ if(window.__GAME_DEAD)throw new Error("game did not start");
   // hook into the existing frame: the wave step already runs every frame in this mode
   {const _ns=nyWaveStep;nyWaveStep=function(dt){const r=_ns.apply(this,arguments);try{nyGiftsStep(dt);nyStreakStep(dt);}catch(e){console.warn(e);}return r;};}
   // fresh state per run, tidy at the end
-  {const _st=nyStart;nyStart=function(){NA.streak=0;NA.streakT=0;NA.best=0;NA.evT=24;NA.evN=0;NA.hudKey="";hud.classList.remove("on");hud.innerHTML="";return _st.apply(this,arguments);};}
+  {const _st=nyStart;nyStart=function(){NA.streak=0;NA.streakT=0;NA.best=0;NA.evT=14;NA.evN=0;NA.hudKey="";hud.classList.remove("on");hud.innerHTML="";return _st.apply(this,arguments);};}
   {const _cl=nyCleanup;nyCleanup=function(){for(const q of NA.gifts)scene.remove(q.g);NA.gifts.length=0;NA.hudKey="";hud.classList.remove("on");for(const f of (F&&F.fs)||[])f.nyBuff=0;return _cl.apply(this,arguments);};}
 })();
 
 </script>
 <script>
 if(window.__GAME_DEAD)throw new Error("game did not start");
-/* touch-only: scenery stops casting shadows, shadows drop out at the lowest quality level */
+// ---------- New Year, second pass: a choice of upgrades after every wave, the giant snowball, gnomes that fly like
+// bowling pins, firecracker gnomes, the present thief, Santa's sleigh and special waves ----------
+(function(){
+  const R=Math.random,app=$("app");
+  const st=document.createElement("style");
+  st.textContent=`
+  #nyCards{position:absolute;left:0;right:0;top:17%;z-index:8;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 10px;}
+  #nyCards[hidden],#nySup[hidden],#nyPerks[hidden]{display:none;}
+  body.nypick .banner,body.nypick #toast,body.nypick #pwHint,body.nypick #nyStreak{opacity:0!important;}
+  body.nyrun .banner{top:19%;font-size:clamp(19px,5.2vw,40px);}
+  #nyCards h3{margin:0;color:#fff;text-transform:none;font:400 clamp(17px,4.6vw,26px) var(--display);text-shadow:0 3px 0 #000;}
+  #nyCards .tm{width:min(300px,70vw);height:6px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden;} #nyCards .tm i{display:block;height:100%;background:#ffd84a;transform-origin:left;}
+  #nyCards .row{display:flex;gap:8px;justify-content:center;width:100%;max-width:620px;}
+  #nyCards button{appearance:none;flex:1 1 0;min-width:0;max-width:200px;pointer-events:auto;touch-action:manipulation;cursor:pointer;border:0;border-radius:14px;padding:12px 8px 10px;color:#fff;background:linear-gradient(#2b3f7c,#18234c);box-shadow:inset 0 0 0 2px var(--cc,#7aa2ff),0 5px 0 rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;gap:5px;animation:nyCardIn .3s backwards cubic-bezier(.2,1.4,.5,1);}
+  #nyCards button:nth-child(2){animation-delay:.07s}#nyCards button:nth-child(3){animation-delay:.14s}
+  #nyCards button:active{transform:translateY(3px);} #nyCards button:hover{filter:brightness(1.15);}
+  #nyCards .ic{font-size:34px;line-height:1;} #nyCards b{font:400 clamp(13px,3.5vw,17px)/1.1 var(--display);} #nyCards span{font:500 clamp(11px,3vw,13px)/1.25 var(--body);color:#dbe6ff;} #nyCards em{font:500 11px var(--body);color:#ffd84a;font-style:normal;}
+  @keyframes nyCardIn{from{transform:translateY(26px) scale(.8);opacity:0}}
+  #nySup{position:absolute;z-index:6;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));margin-left:-39px;width:78px;height:78px;border:0;border-radius:50%;padding:0;color:#fff;background:conic-gradient(#8fdcff var(--c,0%),rgba(20,28,60,.75) 0);touch-action:none;pointer-events:auto;cursor:pointer;}
+  #nySup i{position:absolute;inset:6px;border-radius:50%;background:rgba(22,36,84,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 12px/1 var(--display);font-style:normal;gap:3px;} #nySup i u{text-decoration:none;font-size:26px;line-height:1;}
+  #nySup:not(.on){opacity:.7;} #nySup.on{animation:nySupP .7s infinite alternate ease-in-out;} #nySup.on i{background:#2f7fd6;}
+  @keyframes nySupP{to{transform:scale(1.13);box-shadow:0 0 22px #8fdcff;}}
+  .istouch #nySup{left:auto;margin:0;right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(var(--nysb,300px));}
+  #nyPerks{position:absolute;left:8px;top:132px;z-index:5;display:flex;flex-direction:column;gap:4px;pointer-events:none;font:500 12px var(--body);} #nyPerks span{background:rgba(18,15,34,.7);border-radius:9px;padding:2px 7px 2px 4px;} #nyPerks span u{text-decoration:none;font-size:15px;}
+  body.nyrun .toast{top:27%;bottom:auto;}
+  @media (max-height:520px){body.nyrun .banner{top:33%;} body.nyrun .toast{top:44%;} #nyCards{top:126px;gap:5px;}#nyCards h3{display:none;}#nyCards .ic{font-size:24px;}#nyCards button{padding:7px 8px;max-width:230px;}#nyPerks{top:78px;flex-direction:row;} .istouch #nySup{right:auto;left:59%;margin-left:0;bottom:14px;width:68px;height:68px;}}
+  `;document.head.appendChild(st);
+  if(TOUCH)document.body.classList.add("istouch");
+  const cards=document.createElement("div");cards.id="nyCards";cards.hidden=true;app.appendChild(cards);
+  const sup=document.createElement("button");sup.id="nySup";sup.hidden=true;sup.setAttribute("aria-label","Снежный ком");sup.innerHTML=`<i><u>❄️</u><span></span></i>`;app.appendChild(sup);
+  const row=document.createElement("div");row.id="nyPerks";row.hidden=true;app.appendChild(row);
+
+  const X=window.NYX={perk:{},charge:0,need:14,boom:[],roll:null,fly:[],pick:null,lines:[],sled:null,orb:[],tip:0};
+  const lv=k=>X.perk[k]||0,live=()=>!!(F&&F.ny&&state==="fight"&&F.phase==="fight");
+  const human=()=>F.fs.find(f=>!f.bot&&!f.ko)||F.fs.find(f=>!f.ko);
+
+  // ---------- upgrades ----------
+  const PERKS=[
+    {id:"pow",ic:"💪",n:"Тяжёлая рука",c:"#ff8a5a",max:4,d:l=>`Урон +${30*l}%`},
+    {id:"zap",ic:"⚡",n:"Гирлянда-молния",c:"#ffe066",max:3,d:l=>`Удар бьёт током ещё ${l+1} гномов рядом`},
+    {id:"pop",ic:"🎆",n:"Хлопушка",c:"#ff6fae",max:3,d:l=>`Побеждённый гном взрывается: шанс ${10+15*l}%`},
+    {id:"orb",ic:"❄️",n:"Вихрь снежков",c:"#8fdcff",max:4,d:l=>`Вокруг тебя кружат снежки: ${l+1}`},
+    {id:"ice",ic:"🧊",n:"Мороз по коже",c:"#7ab8ff",max:3,d:l=>`Удар замедляет, шанс заморозить ${12*l}%`},
+    {id:"run",ic:"👢",n:"Валенки-скороходы",c:"#7ee03a",max:3,d:l=>`Скорость бега +${14*l}%`},
+    {id:"cd",ic:"🥊",n:"Быстрые руки",c:"#ffb03a",max:3,d:l=>`Удары чаще на ${16*l}%`},
+    {id:"eat",ic:"🍪",n:"Имбирный пряник",c:"#d89a5a",max:3,d:l=>`+${2*l} здоровья за каждого гнома`},
+    {id:"tree",ic:"🎄",n:"Крепкая ёлка",c:"#4fd06a",max:4,d:()=>"Ёлка: запас +150 и ремонт на 200"},
+    {id:"snow",ic:"⛄",n:"Снеговик в подарок",c:"#dff1ff",max:4,d:()=>"Бесплатный снеговик-защитник"},
+    {id:"gold",ic:"🪙",n:"Щедрый мешок",c:"#ffd84a",max:3,d:l=>`Монет с гномов больше на ${50*l}%`},
+    {id:"sup",ic:"☃️",n:"Ком побольше",c:"#bfe6ff",max:3,d:l=>`Снежный ком копится быстрее на ${20*l}%`},
+  ];
+  const PK=Object.fromEntries(PERKS.map(p=>[p.id,p]));
+  function deal(){const T=PERKS.filter(p=>lv(p.id)<p.max&&!(p.id==="snow"&&F.ny.turrets>=4));const out=[];while(out.length<3&&T.length)out.push(T.splice(R()*T.length|0,1)[0]);
+    if(F.wave===1&&!out.some(p=>["zap","orb","pop"].includes(p.id)))out[0]=PK[["zap","orb","pop"][R()*3|0]];return out;}
+  function offer(){const L=deal();if(!L.length)return;X.pick={L,t:9,max:9};
+    cards.innerHTML=`<h3>Выбери усиление</h3><div class="tm"><i></i></div><div class="row">${L.map((p,i)=>{const l=lv(p.id)+1;return `<button data-i="${i}" style="--cc:${p.c}"><i class="ic" style="font-style:normal">${p.ic}</i><b>${p.n}</b><span>${p.d(l)}</span><em>${l>1?"уровень "+l:"новое"}${TOUCH?"":" · "+(i+1)}</em></button>`;}).join("")}</div>`;
+    cards.hidden=false;document.body.classList.add("nypick");X.bar=cards.querySelector(".tm i");for(const b of cards.querySelectorAll("button"))b.onclick=e=>{e.stopPropagation();take(+b.dataset.i);};beep(620,.18,"triangle",.05,320);}
+  function take(i){const q=X.pick;if(!q||!F||!F.ny)return;X.pick=null;cards.hidden=true;document.body.classList.remove("nypick");const p=q.L[i];if(!p)return;X.perk[p.id]=lv(p.id)+1;
+    if(p.id==="tree"){F.ny.max+=150;F.ny.hp=Math.min(F.ny.max,F.ny.hp+200);F.ny.warn=0;nyTreeUpd();}
+    if(p.id==="snow"&&F.ny.turrets<4)nyAddTurret();
+    if(p.id==="run")for(const f of F.fs)f.spd=(f.nySpd||1)*(1+.14*lv("run"));
+    for(const f of F.fs)if(!f.ko){const r=f.p.root.position;burst(r.x,1.2,r.z,p.c,16,5);ring(r.x,r.z,2.4,p.c);}
+    banner(p.n+"!",900);beep(780,.22,"triangle",.06,420);if(F.cleared)F.breakT=Math.min(F.breakT,1.5);perkRow();}
+  X.take=take;X.offer=offer;
+  function perkRow(){const L=PERKS.filter(p=>lv(p.id)&&p.id!=="tree"&&p.id!=="snow");row.innerHTML=L.map(p=>`<span><u>${p.ic}</u> ${lv(p.id)}</span>`).join("");row.hidden=!L.length;}
+  addEventListener("keydown",e=>{const i=["Digit1","Digit2","Digit3"].indexOf(e.code);if(i>=0&&X.pick&&state==="fight"){e.stopImmediatePropagation();take(i);}else if(e.code==="KeyQ"&&live()&&!e.repeat)snowball(human());},true);
+  sup.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();if(live())snowball(human());});
+
+  // ---------- gnomes fly away when beaten and knock over the others ----------
+  let inHit=null,chain=false;
+  {const _dh=doHit;doHit=function(att,def,dmg,dx,dz,label,pr,light){
+    if(!F||!F.ny||!def||!def.ny||def.dead)return _dh.apply(this,arguments);
+    const hero=att&&!att.zombie;let d=dmg;if(hero)d=dmg*(1+.3*lv("pow"));d=Math.max(1,Math.round(d));
+    const prev=inHit;inHit={x:dx||0,z:dz||0,d,att,light};const r=_dh.call(this,att,def,d,dx,dz,label,pr,light);inHit=prev;
+    if(hero&&!light&&!chain){const p=def.p.root.position;
+      if(lv("ice")&&!def.dead){def.slowT=Math.max(def.slowT||0,2);if(R()<.12*lv("ice")){def.stun=Math.max(def.stun,def.boss?.6:1.8);burst(p.x,1,p.z,"#9fe6ff",10,3);}}
+      if(lv("zap")){chain=true;let from=p.clone(),used=new Set([def]);for(let k=0;k<=lv("zap");k++){let b=null,bd=4.4;for(const z of F.zs){if(z.dead||z.riseT>0||used.has(z))continue;const q=z.p.root.position,l=Math.hypot(q.x-from.x,q.z-from.z);if(l<bd){bd=l;b=z;}}
+          if(!b)break;used.add(b);const q=b.p.root.position;bolt(from,q);const l=bd||1;doHit(att,b,Math.max(3,dmg*.6),(q.x-from.x)/l,(q.z-from.z)/l,"",null,true);b.stun=Math.max(b.stun,.35);from=q.clone();}chain=false;}}
+    return r;};}
+  const boltMat=new THREE.LineBasicMaterial({color:"#fff3a0"});
+  function bolt(a,b){const P=[];for(let i=0;i<=6;i++){const k=i/6,j=i&&i<6?.35:0;P.push(new THREE.Vector3(a.x+(b.x-a.x)*k+(R()-.5)*j,1+(R()-.5)*j*1.6,a.z+(b.z-a.z)*k+(R()-.5)*j));}
+    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(P),boltMat);l.frustumCulled=false;scene.add(l);X.lines.push({l,t:.13});burst(b.x,1.1,b.z,"#ffe066",4,4);beep(1500,.05,"square",.02,-700);}
+  {const _zd=zDown;zDown=function(def,att){const was=F&&F.ny&&def&&def.ny&&!def.dead,h=inHit,r=_zd.apply(this,arguments);
+    if(was&&def.dead){const p=def.p.root.position;
+      if(!def.boss){let x=h?h.x:0,z=h?h.z:0;const l=Math.hypot(x,z);if(l<.1){const a=R()*6.28;x=Math.cos(a);z=Math.sin(a);}else{x/=l;z/=l;}
+        const pw=(h&&h.pow)||1,sp=(5.5+Math.min(7,(h?h.d:8)*.2))*pw*(def.ny==="gnB"?.6:1);def.nyClimb=null;X.fly.push({z:def,vx:x*sp,vz:z*sp,vy:(6+R()*2.4)*Math.min(1.35,pw),y:Math.max(.05,p.y),sx:9+R()*7,hit:0,att:h&&h.att,seen:new Set([def]),b:0});}
+      if(att&&!att.zombie&&lv("eat")&&!att.ko){att.hp=Math.min(att.maxHp,att.hp+2*lv("eat"));}
+      const m=(F.ny.mod==="gold"?2:1)*(1+.5*lv("gold"))-1;if(m>0){F.ny.bank=(F.ny.bank||0)+(NY_COIN[def.ny]||1)*m;const c=F.ny.bank|0;F.ny.bank-=c;F.ny.coins+=c;}
+      if(def.ny==="gnF")X.boom.push({z:def,t:.42,r:3,d:18+3*F.wave,by:att});
+      else if(lv("pop")&&R()<.1+.15*lv("pop"))X.boom.push({z:def,t:.3,r:2.4,d:10+2*F.wave,by:att});
+      if(def.ny==="gnT"){F.ny.coins+=25;popText("+25 🪙",p.x,3.4,p.z,"#ffd84a");banner("Вор пойман!",1100);for(let i=0;i<26;i++)burst(p.x,1,p.z,i%2?"#ffd84a":"#fff3b0",1,7);nyGift();}
+      if(!X.roll){const was2=X.charge;X.charge=Math.min(X.need,X.charge+(def.boss?6:def.ny==="gnI"?.5:1)*(1+.2*lv("sup")));if(was2<X.need&&X.charge>=X.need){beep(520,.3,"triangle",.06,600);if(X.tip<2){X.tip++;pwHint(TOUCH?"Снежный ком готов! Жми ❄️ КОМ":"Снежный ком готов! Жми Q или кнопку ❄️");}}}}
+    return r;};}
+  function flyStep(dt){for(let i=X.fly.length-1;i>=0;i--){const o=X.fly[i],z=o.z,r=z.p.root,p=r.position;if(!F.zs.includes(z)||!r.visible){X.fly.splice(i,1);continue;}
+      o.vy-=21*dt;o.y+=o.vy*dt;p.x+=o.vx*dt;p.z+=o.vz*dt;z.kx=z.kz=0;
+      if(o.y<=0&&o.vy<0){o.y=0;if(o.b<1&&o.vy<-3){o.b++;o.vy*=-.38;o.vx*=.6;o.vz*=.6;burst(p.x,.2,p.z,"#ffffff",5,3);}else{z.deadT=.45;p.y=0;z.p.body.position.y=.3;z.p.body.rotation.x=-Math.PI/2;X.fly.splice(i,1);continue;}}
+      z.deadT=.2;p.y=o.y;z.p.body.rotation.x-=o.sx*dt;
+      if(o.hit<4&&o.y<1.5)for(const g of F.zs){if(g.dead||g.riseT>0||o.seen.has(g))continue;const q=g.p.root.position,l=Math.hypot(q.x-p.x,q.z-p.z);if(l>(g.boss?1.3:.95))continue;o.seen.add(g);o.hit++;
+          const v=Math.hypot(o.vx,o.vz)||1;doHit(o.att||null,g,6+1.2*F.wave,o.vx/v,o.vz/v,"",null,true);g.stun=Math.max(g.stun,.5);g.kx=o.vx*.7;g.kz=o.vz*.7;burst(q.x,1,q.z,"#ffffff",6,5);beep(260+o.hit*90,.07,"square",.04,-60);
+          if(o.hit===2){popText("БОУЛИНГ!",q.x,3.2,q.z,"#8fdcff");F.ny.coins+=2;}}
+      if(p.x<-16||p.x>27||p.z<-18||p.z>25){flash(p.x,Math.max(1,p.y),p.z,1.6);r.visible=false;z.deadT=3;X.fly.splice(i,1);}}}
+
+  // ---------- explosions ----------
+  function nyBoom(x,z,r,d,by,pow){X.mute=1;try{boom0(x,z,r,d,by);}finally{X.mute=0;}}
+  function boom0(x,z,r,d,by){flash(x,1,z,r*1.7);ring(x,z,r,"#ffb03a");burst(x,.8,z,"#ffb03a",12,9);burst(x,.8,z,"#ff4a5a",8,8);burst(x,.8,z,"#ffffff",6,7);noise(.3,.22,160);beep(80,.3,"sawtooth",.07,-30);shake=Math.max(shake,.3);
+    for(const g of [...F.zs]){if(g.dead||g.riseT>0)continue;const q=g.p.root.position,dx=q.x-x,dz=q.z-z,l=Math.hypot(dx,dz);if(l>r)continue;doHit(by||null,g,d*(1-.4*l/r),dx/(l||1),dz/(l||1),"",null,true);if(!g.dead){g.kx=dx/(l||1)*8;g.kz=dz/(l||1)*8;}}}
+  X.boomAt=nyBoom;
+  function boomStep(dt){for(let i=X.boom.length-1;i>=0;i--){const b=X.boom[i];b.t-=dt;X.mute=0;if(R()<dt*20){const p=b.z.p.root.position;burst(p.x,p.y+.8,p.z,"#ffe066",2,3);}if(b.t>0)continue;X.boom.splice(i,1);const p=b.z.p.root.position;b.z.p.root.visible=false;nyBoom(p.x,p.z,b.r,b.d,b.by);}}
+
+  // ---------- the giant snowball ----------
+  const snowM=new THREE.MeshStandardMaterial({color:"#f6fbff",roughness:.95});
+  function ballMesh(){const g=new THREE.Group();const geo=new THREE.SphereGeometry(1,26,18),p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.05*Math.sin(x*7+y*5)+.04*Math.sin(z*9-y*4);p.setXYZ(i,x*k,y*k,z*k);}geo.computeVertexNormals();
+    const b=mesh(geo,snowM,0,0,0,g);b.receiveShadow=false;const tw=M("#6a4a2a"),cr=M("#ff8a3a"),gr=M("#2f7a3a");for(let i=0;i<9;i++){const a=i*2.4,h=Math.sin(i*1.7)*.85,q=Math.sqrt(Math.max(.05,1-h*h));const m=mesh(i%3?CYL(.03,.03,.5,5):new THREE.ConeGeometry(.09,.4,7),i%3===0?cr:i%3===1?tw:gr,Math.cos(a)*q,h,Math.sin(a)*q,g);m.lookAt(Math.cos(a)*q*3,h*3,Math.sin(a)*q*3);m.rotateX(Math.PI/2);m.castShadow=false;}return g;}
+  function dense(x,z,far){let b=null,bs=0;for(const g of F.zs){if(g.dead||g.riseT>0)continue;const q=g.p.root.position,d=Math.hypot(q.x-x,q.z-z);if(d>far)continue;let s=g.boss?3:1;for(const k of F.zs){if(k===g||k.dead)continue;const w=k.p.root.position;if(Math.hypot(w.x-q.x,w.z-q.z)<3)s++;}s/=(4+d);if(s>bs){bs=s;b=g;}}return b;}
+  function snowball(f){if(!live()||!f||X.roll)return;if(X.charge<X.need){if(performance.now()-(X.tt||0)>1200){X.tt=performance.now();toast(`Снежный ком: ${Math.floor(X.charge/X.need*100)}%. Бей гномов!`);}return;}
+    X.charge=0;const p=f.p.root.position,t=dense(p.x,p.z,30);let a=f.p.root.rotation.y;if(t)a=Math.atan2(t.p.root.position.x-p.x,t.p.root.position.z-p.z);
+    const g=ballMesh();g.scale.setScalar(.6);g.position.set(p.x+Math.sin(a)*1.2,.6,p.z+Math.cos(a)*1.2);scene.add(g);X.roll={g,a,t:0,r:.6,by:f,n:0,cd:new Map(),q:new THREE.Quaternion()};
+    f.p.root.rotation.y=a;f.invuln=Math.max(f.invuln,.5);banner("СНЕЖНЫЙ КОМ!",1100);noise(.6,.2,120);beep(110,.6,"sawtooth",.06,120);shake=Math.max(shake,.3);}
+  X.snowball=snowball;
+  const ax=new THREE.Vector3(),dq=new THREE.Quaternion();
+  function rollStep(dt){const o=X.roll;if(!o)return;o.t+=dt;o.r=Math.min(2.1+.2*lv("sup"),.6+o.t*1.5);const p=o.g.position,sp=6+Math.min(6,o.t*8);
+    if((o.st=(o.st||0)-dt)<=0){o.st=.12;o.tg=dense(p.x,p.z,16);}
+    if(o.tg&&!o.tg.dead){const q=o.tg.p.root.position;let d=Math.atan2(q.x-p.x,q.z-p.z)-o.a;d=Math.atan2(Math.sin(d),Math.cos(d));o.a+=Math.max(-3.4*dt,Math.min(3.4*dt,d));}
+    p.x+=Math.sin(o.a)*sp*dt;p.z+=Math.cos(o.a)*sp*dt;p.y=o.r*.95;
+    const T=YARD.tree,tx=p.x-T.x,tz=p.z-T.z,tl=Math.hypot(tx,tz)||1,tr=1.7+o.r;if(tl<tr){p.x=T.x+tx/tl*tr;p.z=T.z+tz/tl*tr;o.a=Math.atan2(tx/tl*.5+Math.sin(o.a),tz/tl*.5+Math.cos(o.a));}
+    const x0=-8.6,x1=18.6,z0=-9.5,z1=16.6;if(p.x<x0||p.x>x1){p.x=Math.max(x0,Math.min(x1,p.x));o.a=-o.a;}if(p.z<z0||p.z>z1){p.z=Math.max(z0,Math.min(z1,p.z));o.a=Math.PI-o.a;}
+    ax.set(Math.cos(o.a),0,-Math.sin(o.a));dq.setFromAxisAngle(ax,sp*dt/o.r);o.q.premultiply(dq);o.g.quaternion.copy(o.q);o.g.scale.setScalar(o.r);shake=Math.max(shake,.1);
+    if(R()<dt*40)burst(p.x+(R()-.5)*o.r,.2,p.z+(R()-.5)*o.r,"#ffffff",2,4);
+    for(const g of [...F.zs]){if(g.dead||g.riseT>0)continue;const q=g.p.root.position,dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz);if(l>o.r+.45)continue;if((o.cd.get(g)||0)>o.t)continue;o.cd.set(g,o.t+.5);
+      const side=R()-.5,vx=Math.sin(o.a)+dx/(l||1)*.8+side*.4,vz=Math.cos(o.a)+dz/(l||1)*.8-side*.4,v=Math.hypot(vx,vz)||1,b0=!g.dead;
+      const prev=inHit;doHitPow(o.by,g,g.boss?34+7*F.wave:70+14*F.wave,vx/v,vz/v,1.35);inHit=prev;if(b0&&g.dead){o.n++;beep(240+o.n*35,.08,"triangle",.05,80);}}
+    if(o.t>3.4){const n=o.n;nyBoom(p.x,p.z,3.6,20+4*F.wave,o.by);burst(p.x,1.4,p.z,"#ffffff",40,11);scene.remove(o.g);X.roll=null;if(n>=4){const c=n;F.ny.coins+=c;banner(`СТРАЙК! ${n} ${plural(n,"гном","гнома","гномов")} · +${c} 🪙`,1500);slowmo=Math.max(slowmo,.35);}}}
+  function doHitPow(by,g,d,x,z,pow){const _p=X.pow;X.pow=pow;X.mute=1;doHit(by,g,d,x,z,"",null,true);X.mute=0;X.pow=_p;}
+  // the power of the throw travels with the hit
+  {const _zd=zDown;zDown=function(){if(inHit&&X.pow)inHit.pow=X.pow;return _zd.apply(this,arguments);};}
+
+  // ---------- circling snowballs ----------
+  const orbG=new THREE.SphereGeometry(.24,10,8);
+  function orbStep(dt){const n=lv("orb")?lv("orb")+1:0,fs=F.fs;const need=n*fs.length;while(X.orb.length<need){const m=new THREE.Mesh(orbG,snowM);scene.add(m);X.orb.push(m);}
+    for(let j=0;j<fs.length;j++){const f=fs[j],p=f.p.root.position;for(let i=0;i<n;i++){const m=X.orb[j*n+i],a=F.t*3.6+i/n*6.283,x=p.x+Math.cos(a)*2,z=p.z+Math.sin(a)*2;m.visible=!f.ko;m.position.set(x,.95+Math.sin(a*2)*.15,z);if(f.ko)continue;
+        for(const g of F.zs){if(g.dead||g.riseT>0||(g.orbT||0)>F.t)continue;const q=g.p.root.position;if(Math.hypot(q.x-x,q.z-z)<.72){g.orbT=F.t+.45;const l=Math.hypot(q.x-p.x,q.z-p.z)||1;doHit(f,g,4+.8*F.wave,(q.x-p.x)/l,(q.z-p.z)/l,"",null,true);g.kx=(q.x-p.x)/l*5;g.kz=(q.z-p.z)/l*5;burst(x,1,z,"#ffffff",4,3);}}}}}
+
+  // ---------- new gnomes ----------
+  NY_SPEC.gnF={id:"gnF",name:"Гном-петарда",outfit:"sweater",hair:"#ffd9a0",style:"gnomehat",hatColor:"#ff7a1a",skin:"#f0c4a4",mv:.77,scale:.58,beard3d:"#ffd9a0",beardKind:"long"};
+  NY_SPEC.gnT={id:"gnT",name:"Гном-воришка",outfit:"sweater",hair:"#f4f4f4",style:"gnomehat",hatColor:"#f2c230",skin:"#f0c4a4",mv:.77,scale:.66,beard3d:"#ffe9a0",beardKind:"long"};
+  NY_COIN.gnF=2;NY_COIN.gnT=2;
+  {const _np=nyPerson;nyPerson=function(kind){const z=_np.apply(this,arguments);if(!z.lite&&!z.deco){z.deco=1;
+      if(kind==="gnF"){const g=new THREE.Group();g.position.set(0,1.35,-.52);g.rotation.x=.25;z.p.up.add(g);for(const s of [-.17,.17]){mesh(CYL(.15,.15,.95,10),M(s<0?"#e2483d":"#3b8cff"),s,0,0,g);mesh(new THREE.ConeGeometry(.19,.34,10),M("#ffd84a"),s,.62,0,g);}}
+      if(kind==="gnT"){const g=new THREE.Group();g.position.set(0,1.45,-.72);z.p.up.add(g);mesh(S(.52,12,10),M("#b8322a"),0,0,0,g);mesh(CYL(.12,.2,.26,8),M("#b8322a"),0,.52,0,g);mesh(new THREE.TorusGeometry(.15,.05,6,12),M("#ffd84a"),0,.45,0,g).rotation.x=Math.PI/2;}}
+    return z;};}
+  function make(kind,hp,spd,c){c=c||nyClimbPoint();const slot=nyPerson(kind),z=fighter("zA",9,true);z.id=kind;z.p=slot.p;z.slot=slot;z.zombie=true;z.ny=kind;z.boss=false;z.danceId="cheer";z.nyT=0;z.nyCd={};z.maxHp=z.hp=Math.round(hp);z.dmgScale=.6;z.spd=spd;z.diff=1;z.wt=0;
+    z.p.root.position.set(c.x,0,c.z);z.p.root.rotation.y=Math.atan2(c.ix-c.x,c.iz-c.z);z.riseT=1;z.nyClimb={t:0,dur:.9,x0:c.x,z0:c.z,x1:c.ix,z1:c.iz};F.zs.push(z);return z;}
+  X.make=make;
+  const rocket=c=>make("gnF",7+2*F.wave,.74,c);
+  function thief(){const z=make("gnT",34+9*F.wave,.86);z.gone=16;z.wp=null;banner("Вор с мешком подарков! Догони!",1600);beep(700,.25,"square",.05,300);return z;}
+  {const _zt=zThink;zThink=function(f,o,dt){if(!F||!F.ny||(f.ny!=="gnF"&&f.ny!=="gnT"))return _zt.apply(this,arguments);const a=f.ai,p=f.p.root.position,T=YARD.tree;a.t-=dt;
+    if(f.ny==="gnF"){const d=Math.hypot(T.x-p.x,T.z-p.z),reach=1.35*NY.treeScale+.75;
+      if(d>reach){const k=(reach-.25)/(d||1);botSteer(f,T.x+(p.x-T.x)*k,T.z+(p.z-T.z)*k,.3,dt);if(R()<dt*8)burst(p.x,1.5,p.z,"#ffe066",1,2);return;}
+      a.mx=a.mz=0;f.fuse=(f.fuse||0)+dt;f.flash=Math.sin(f.fuse*22)>0?.1:0;if(f.fuse>1.5){treeHit(22+2*F.wave,p.x,p.z);X.boom.push({z:f,t:0,r:3,d:18+3*F.wave,by:null});f.riseT=0;zDown(f,null,"");F.kills--;}return;}
+    f.gone-=dt;if(!f.wp||Math.hypot(f.wp.x-p.x,f.wp.z-p.z)<1||(f.wpT-=dt)<=0){f.wpT=3;let best=null,bs=-1;for(let i=0;i<7;i++){const x=-7+R()*25,z=-8+R()*23;let m=99;for(const h of F.fs)if(!h.ko)m=Math.min(m,Math.hypot(h.p.root.position.x-x,h.p.root.position.z-z));if(Math.hypot(x-T.x,z-T.z)<3)m=0;if(m>bs){bs=m;best={x,z};}}f.wp=best;}
+    botSteer(f,f.wp.x,f.wp.z,.4,dt);if(R()<dt*6)burst(p.x,.4,p.z,"#ffd84a",1,2);
+    if(f.gone<=0){banner("Вор сбежал с подарками…",1200);f.dead=true;f.ko=true;f.deadT=3;burst(p.x,1,p.z,"#ffffff",20,6);}};}
+  // the frame of the climb-in, as for every gnome; what kind comes depends on the wave
+  {const _sp=nySpawn;nySpawn=function(boss){const w=F.wave,m=F.ny.mod;if(!boss){if(R()<(m==="rockets"?.55:w>=2?Math.min(.18,.08+.01*w):0))return rocket();if(m==="giants"&&R()<.4)return nyMakeGnome("gnB");if(m==="imps"&&R()<.5){nyPack(5);}}return _sp.apply(this,arguments);};}
+  const MODS={rockets:"Волна петард! Бей их в толпу",giants:"Волна громил!",imps:"Нашествие бесят!",gold:"Золотая волна: монеты ×2"};
+  {const _nw=zNextWave;zNextWave=function(){const timeout=F&&F.ny&&F.wave>0&&!F.cleared&&F.ny.waveT<=0;const r=_nw.apply(this,arguments);if(F&&F.ny){F.ny.waveT=Math.min(F.ny.waveT,95);F.ny.mod=null;X.done=false;
+      if(F.wave>=3&&!F.boss&&F.wave%2===1){const k=Object.keys(MODS);F.ny.mod=k[(X.mi=(X.mi===undefined?R()*4|0:X.mi+1))%4];const t=MODS[F.ny.mod];setTimeout(()=>{if(live()&&F.ny.mod)banner(t,1700);},1500);}
+      if(timeout&&!X.pick)offer();else if(X.pick)take(R()*X.pick.L.length|0);X.need=Math.min(30,13+F.wave);}return r;};}
+
+  // ---------- Santa's sleigh: flies over and drops exploding presents on the crowd ----------
+  function sleigh(){const g=new THREE.Group(),red=M("#c8242f"),gold=M("#ffd84a"),br=M("#8a5a34"),dk=M("#5a3a22");
+    box(2.6,.7,1.2,red,0,.5,0,g,false);box(.35,1,1.2,red,-1.25,.95,0,g,false);box(2.7,.12,1.26,gold,0,.88,0,g,false);for(const s of [-.55,.55]){box(3.2,.08,.09,gold,.1,-.05,s,g,false);const c=mesh(new THREE.TorusGeometry(.3,.05,6,10,3.1),gold,1.7,.25,s,g);c.rotation.z=-1.57;}
+    mesh(S(.6,12,10),M("#a83028"),-.6,1.3,0,g);const s=new THREE.Group();s.position.set(.45,1,0);g.add(s);mesh(S(.42,12,10),red,0,.2,0,s).scale.set(1,1.2,1);mesh(S(.27,12,10),M("#f0c4a4"),.05,.82,0,s);mesh(S(.25,12,10),M("#ffffff"),.17,.68,0,s);mesh(new THREE.ConeGeometry(.25,.5,12),red,-.02,1.15,0,s);mesh(S(.08,8,6),M("#ffffff"),-.02,1.42,0,s);
+    for(let i=0;i<4;i++){const d=new THREE.Group();d.position.set(3.4+(i>>1)*1.9,.35,i%2?.5:-.5);g.add(d);box(1.1,.45,.4,br,0,.4,0,d,false);const h=box(.4,.36,.32,br,.75,.85,0,d,false);box(.18,.5,.2,br,.5,.6,0,d,false);for(const q of [-1,1]){const t=box(.05,.45,.05,dk,.68,1.2,q*.14,d,false);t.rotation.x=q*.4;box(.05,.05,.3,dk,.68,1.28,q*.26,d,false);}if(i===3)mesh(S(.1,8,6),glowMat("#ff3b3b"),1,.85,0,d);d.leg=[];for(const lx of [-.4,.4])for(const lz of [-.13,.13]){const l=box(.1,.5,.1,dk,lx,.02,lz,d,false);d.leg.push(l);}}
+    g.scale.setScalar(1.15);return g;}
+  function fly(){if(X.sled)return;const g=sleigh();g.position.set(-24,5.4,YARD.tree.z-5.5);scene.add(g);X.sled={g,t:0,drop:[],cd:.9};banner("Дед Мороз летит на помощь!",1700);for(let i=0;i<8;i++)setTimeout(()=>beep(1300+(i%2)*250,.07,"triangle",.045,100),i*130);}
+  X.sleigh=fly;
+  function sledStep(dt){const s=X.sled;if(!s)return;s.t+=dt;const p=s.g.position;p.x+=11*dt;p.y=5.4+Math.sin(s.t*2.4)*.5;s.g.rotation.z=Math.cos(s.t*2.4)*.07;for(const d of s.g.children)if(d.leg)d.leg.forEach((l,i)=>l.rotation.z=Math.sin(s.t*13+i*1.7+d.position.x)*.7);
+    if(p.x>-20&&p.x<30&&R()<dt*50)burst(p.x-2.5,p.y+.3,p.z,R()<.5?"#ffd84a":"#ffffff",1,2);
+    s.cd-=dt;if(s.cd<=0&&p.x>-9&&p.x<19){s.cd=.2;const L=F.zs.filter(z=>!z.dead&&!(z.riseT>0)&&Math.abs(z.p.root.position.x-p.x)<7);const q=L.length?L[R()*L.length|0].p.root.position:{x:p.x+(R()-.5)*4,z:p.z+(R()-.5)*10};const m=nyGiftMesh(R()*8|0,1.4);m.position.set(p.x,p.y-.4,p.z);scene.add(m);s.drop.push({m,x0:p.x,y0:p.y-.4,z0:p.z,x:q.x,z:q.z,t:0});}
+    for(let i=s.drop.length-1;i>=0;i--){const d=s.drop[i];d.t+=dt/.75;const k=Math.min(1,d.t);d.m.position.set(d.x0+(d.x-d.x0)*k,d.y0*(1-k*k),d.z0+(d.z-d.z0)*k);d.m.rotation.x+=dt*7;d.m.rotation.z+=dt*5;if(k>=1){scene.remove(d.m);s.drop.splice(i,1);nyBoom(d.x,d.z,2.7,24+6*F.wave,human()||null);}}
+    if(p.x>34&&!s.drop.length){scene.remove(s.g);X.sled=null;}}
+
+  // what happens every 15–24 seconds: returns true when it took the slot
+  X.event=n=>{const k=n%4;if(k===1){if(F.wave<2)return false;thief();return true;}if(k===3){fly();return true;}if(k===2){nyGift();return true;}F.ny&&banner("Налёт бесят!",1300);nyPack(5+Math.min(9,F.wave));return true;};
+
+  // less noise on the screen: no combo and "smashed" messages in the crowd, no damage numbers from blasts
+  {const _bn=banner;banner=function(t){if(F&&F.ny&&(/^(Комбо|Разгром|Тотальный|Неудерж|Офисный)/.test(t)||F.fs.some(f=>f.bot&&t.startsWith(byId(f.id).name+":"))))return;return _bn.apply(this,arguments);};}
+  {const _to=toast;toast=function(t){if(F&&F.ny&&/вдребезги$|^Следующий удар/.test(t))return;return _to.apply(this,arguments);};}
+  {const _pt=popText;popText=function(t){if(X.mute&&/^\d+$|^\+10$/.test(t))return;return _pt.apply(this,arguments);};}
+
+  // ---------- frame, start, end ----------
+  {const _cd=attack;attack=function(f){const c0=f.cd,r=_cd.apply(this,arguments);if(F&&F.ny&&!f.zombie&&f.cd>c0&&lv("cd"))f.cd*=1-.16*lv("cd");return r;};}
+  let supK="";
+  function supUI(){const on=live()&&!X.pick;if(sup.hidden===on)sup.hidden=!on;if(!on)return;if(TOUCH&&!(X.lay>performance.now())){X.lay=performance.now()+1500;const b=document.querySelector("#touch .tbtns"),q=b&&b.getBoundingClientRect(),h=q&&q.height;if(h){const v=Math.round(innerHeight-q.top+8)+"px";if(X.sb!==v){X.sb=v;sup.style.setProperty("--nysb",v);}}}
+    const c=Math.floor(X.charge/X.need*20)*5,full=X.charge>=X.need,k=c+"|"+full+"|"+!!X.roll;if(k===supK)return;supK=k;sup.style.setProperty("--c",c+"%");sup.classList.toggle("on",full);sup.querySelector("span").textContent=full?(TOUCH?"КОМ!":"КОМ · Q"):c+"%";}
+  {const _zs=zombieStep;zombieStep=function(dt){if(!F||!F.ny)return _zs.apply(this,arguments);const was=F.cleared,r=_zs.apply(this,arguments);if(!F||!F.ny)return r;
+    try{flyStep(dt);if(F.phase==="fight"){boomStep(dt);rollStep(dt);sledStep(dt);orbStep(dt);}
+      if(F.cleared&&!was&&F.wave>0&&!X.done){X.done=true;slowmo=Math.max(slowmo,.45);F.breakT=9.5;setTimeout(()=>{if(F&&F.ny&&F.cleared&&!X.pick&&state!=="result")offer();},650);}
+      if(X.pick){X.pick.t-=dt;if(X.bar)X.bar.style.transform=`scaleX(${Math.max(0,X.pick.t/X.pick.max)})`;if(X.pick.t<=0)take(R()*X.pick.L.length|0);}
+    }catch(e){if(!X.err){X.err=1;console.warn(e);}}
+    return r;};}
+  {const _fb=fxUpdate;fxUpdate=function(dt){for(let i=X.lines.length-1;i>=0;i--){const l=X.lines[i];l.t-=dt||.016;if(l.t<=0){scene.remove(l.l);l.l.geometry.dispose();X.lines.splice(i,1);}}supUI();if(X.pick&&cards.hidden!==(state!=="fight"))cards.hidden=state!=="fight";return _fb.apply(this,arguments);};}
+  function reset(){document.body.classList.remove("nypick","nyrun");X.perk={};X.charge=0;X.need=14;X.boom.length=0;X.fly.length=0;X.pick=null;X.done=false;X.mi=undefined;cards.hidden=true;row.hidden=true;row.innerHTML="";sup.hidden=true;supK="";if(X.roll){scene.remove(X.roll.g);X.roll=null;}if(X.sled){for(const d of X.sled.drop)scene.remove(d.m);scene.remove(X.sled.g);X.sled=null;}for(const m of X.orb)scene.remove(m);X.orb.length=0;for(const l of X.lines)scene.remove(l.l);X.lines.length=0;}
+  X.reset=reset;
+  {const _st=nyStart;nyStart=function(){reset();const r=_st.apply(this,arguments);for(const f of F.fs)f.nySpd=f.spd||1;document.body.classList.add("nyrun");return r;};}
+  {const _cl=nyCleanup;nyCleanup=function(){reset();return _cl.apply(this,arguments);};}
+})();
+
+</script>
+<script>
+if(window.__GAME_DEAD)throw new Error("game did not start");
+/* touch-only: scenery stops casting shadows (people keep theirs), shadows drop out at the lowest quality level */
 (function(){
   if(!TOUCH)return;
-  const persRoots=()=>{const s=new Set();try{F.fs.forEach(f=>s.add(f.p.root));F.zs.forEach(z=>s.add(z.p.root));}catch(e){}return s;};
-  function sweep(){
-    if(document.hidden)return;
-    let pr;try{pr=persRoots();}catch(e){return;}
-    for(const ch of scene.children){
-      if(pr.has(ch))continue;
-      if(ch.isLight)continue;
-      ch.traverse(o=>{if(o.isMesh&&o.castShadow){let q=o,inP=false;while(q){if(pr.has(q)){inP=true;break;}q=q.parent;}if(!inP)o.castShadow=false;}});
-    }
-  }
-  setInterval(sweep,1500);
+  const off=g=>g&&g.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+  function sweep(){try{for(const id in MAPS)off(MAPS[id].group);for(const k in WG)off(WG[k]);for(const pr of ALLPROPS)if(pr.type!=="person")off(pr.g);}catch(e){}}
+  sweep();
+  {const _ap=addProp;addProp=function(){const r=_ap.apply(this,arguments);if(r&&r.type!=="person")off(r.g);return r;};}
   const _aq=applyQuality;
   applyQuality=function(){_aq();const on=QUAL.lvl>0;if(sun.castShadow!==on){sun.castShadow=on;renderer.shadowMap.needsUpdate=true;}};
   applyQuality();
+})();
+
+</script>
+<script>
+if(window.__GAME_DEAD)throw new Error("game did not start");
+// ---------- fewer draw calls: gnomes, the tree and the yard are merged into vertex-coloured meshes ----------
+(function(){
+  const V=new THREE.Vector3(),NM=new THREE.Matrix3();
+  const plain=o=>{const m=o.material;return o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&m&&!Array.isArray(m)&&!m.transparent&&!m.map&&!m.vertexColors&&m.color&&m.side===THREE.FrontSide&&o.geometry.attributes.position&&o.geometry.attributes.normal;};
+  // knitted patterns are invisible on a gnome half a person tall: use the average colour of the pattern
+  const AVG=new Map();function avgMat(m){let r=AVG.get(m.map);if(!r){const c=document.createElement("canvas");c.width=c.height=1;const g=c.getContext("2d");g.drawImage(m.map.image,0,0,1,1);const d=g.getImageData(0,0,1,1).data;r=new THREE.Color(d[0]/255,d[1]/255,d[2]/255);if(m.map.encoding===THREE.sRGBEncoding)r.convertSRGBToLinear();AVG.set(m.map,r);}const q=lit();q.vertexColors=false;q.color.copy(r).multiply(m.color);return q;}
+  // items: [{o, m4}] -> one geometry with position, normal and colour
+  function merge(items){let nv=0,ni=0;for(const it of items){const g=it.o.geometry,c=g.attributes.position.count;nv+=c;ni+=g.index?g.index.count:c;}
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+    for(const it of items){const g=it.o.geometry,p=g.attributes.position,n=g.attributes.normal,c=it.o.material.color,cnt=p.count;NM.getNormalMatrix(it.m4);const flip=it.m4.determinant()<0;
+      for(let i=0;i<cnt;i++){const k=(vo+i)*3;V.fromBufferAttribute(p,i).applyMatrix4(it.m4).toArray(P,k);V.fromBufferAttribute(n,i).applyMatrix3(NM).normalize().toArray(N,k);C[k]=c.r;C[k+1]=c.g;C[k+2]=c.b;}
+      const n0=g.index?g.index.count:cnt,at=i=>(g.index?g.index.getX(i):i)+vo;
+      for(let i=0;i+2<n0;i+=3){I[io++]=at(i);I[io++]=at(flip?i+2:i+1);I[io++]=at(flip?i+1:i+2);}
+      vo+=cnt;}
+    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(N,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();return g;}
+  const lit=()=>new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.8,vertexColors:true}),unlit=()=>new THREE.MeshBasicMaterial({color:"#ffffff",vertexColors:true});
+  const isGlow=o=>o.material.type==="MeshBasicMaterial";
+  function add(parent,geo,mat,cast,recv){const m=new THREE.Mesh(geo,mat);m.castShadow=cast;m.receiveShadow=recv;m.__bkMerged=true;m.userData.noBake=true;parent.add(m);return m;}
+
+  // ----- gnomes: one mesh per limb; the second and later gnomes of a kind share the geometry of the first -----
+  const TPL={},FLASHLESS=unlit();
+  function slim(kind,p){const joints=[p.body,p.hip,p.up,p.head,p.legL,p.legR,p.arms[0],p.arms[1],p.cape].filter(Boolean),js=new Set(joints),vm=lit(),mats=[vm];
+    if(p.broom&&p.broom.parent)p.broom.parent.remove(p.broom);
+    for(const a of p.arms)delete a.userData.elb;            // no elbows at this size
+    const boss=!!NY_BOSS[kind],cast=!TOUCH||boss,I=new THREE.Matrix4();
+    for(const j of joints){const L=[],G=[],keep=[];
+      const walk=(n,m4)=>{for(const c of [...n.children]){if(js.has(c)||c.visible===false)continue;c.updateMatrix();const q=new THREE.Matrix4().multiplyMatrices(m4,c.matrix);if(c.isMesh&&!boss&&j!==p.head&&c.material.map&&!c.material.transparent){try{c.material=avgMat(c.material);}catch(e){}}if(c.isMesh)(plain(c)?(isGlow(c)?G:L):keep).push({o:c,m4:q});walk(c,q);}};
+      walk(j,I);
+      for(const c of [...j.children])if(!js.has(c))j.remove(c);
+      if(L.length)add(j,merge(L),vm,cast,!TOUCH);if(G.length)add(j,merge(G),FLASHLESS,false,false);
+      for(const it of keep){const o=it.o;while(o.children.length)o.remove(o.children[0]);it.m4.decompose(o.position,o.quaternion,o.scale);o.userData.noBake=true;o.castShadow=false;j.add(o);if(o.material.emissive&&!mats.includes(o.material))mats.push(o.material);}}
+    p.mats=mats;p.orig=null;p.__bk=1;TPL[kind]=p;return p;}
+  function copy(kind){const t=TPL[kind],root=t.root.clone(true),A=[],Bn=[];t.root.traverse(o=>A.push(o));root.traverse(o=>Bn.push(o));const at=o=>o?Bn[A.indexOf(o)]:null,mm=new Map();
+    for(const m of t.mats){const c=m.clone();if(c.metalness===undefined){c.metalness=0;c.roughness=1;}c.emissive.setRGB(0,0,0);mm.set(m,c);}
+    root.traverse(o=>{if(o.isMesh){o.__bkMerged=true;o.userData.noBake=true;const c=mm.get(o.material);if(c)o.material=c;}});
+    root.rotation.order="YXZ";scene.add(root);
+    return {c:t.c,root,body:at(t.body),hip:at(t.hip),head:at(t.head),up:at(t.up),legL:at(t.legL),legR:at(t.legR),arms:[at(t.arms[0]),at(t.arms[1])],walk:0,walkAmt:0,seed:Math.random()*6,ring:at(t.ring),mats:[...mm.values()],broom:t.broom,cape:at(t.cape),vx:0,vz:0,__bk:1};}
+  {const _np=nyPerson;nyPerson=function(kind){
+    if(!ZPOOL.some(p=>!p.busy&&p.kind===kind)&&TPL[kind])ZPOOL.push({kind,p:copy(kind),busy:false,ny:1,lite:1});
+    const z=_np.apply(this,arguments);if(!TPL[kind]){try{slim(kind,z.p);}catch(e){console.warn(e);}}return z;};}
+  // build the common gnomes before the first wave, so nothing stutters when they first show up
+  window.nyWarm=function(){for(const k of ["gn","gnS","gnB","gnI","gnF","gnT"]){if(TPL[k]||!NY_SPEC[k])continue;const z=nyPerson(k);z.busy=false;z.p.root.visible=false;}};
+
+  // ----- the tree: cones and balls in one mesh, 46 bulbs instanced, every gift one mesh -----
+  function flat(g,skip){const L=[],G=[];const walk=(n,m4)=>{for(const c of n.children){if(skip&&skip.has(c))continue;c.updateMatrix();const q=new THREE.Matrix4().multiplyMatrices(m4,c.matrix);if(c.isMesh&&plain(c))(isGlow(c)?G:L).push({o:c,m4:q});walk(c,q);}};walk(g,new THREE.Matrix4());return {L,G};}
+  const giftMat=lit(),HID=new THREE.Matrix4().makeScale(0,0,0);
+  {const _bt=nyBuildTree;nyBuildTree=function(){const r=_bt.apply(this,arguments);try{
+      const tr=NY.trunk,bulbs=NY.bulbs,skip=new Set([...bulbs,NY.star]),{L}=flat(tr,skip),vm=lit();
+      for(const it of L)it.o.parent.remove(it.o);add(tr,merge(L),vm,!TOUCH,false);NY.fir=[vm];
+      const im=new THREE.InstancedMesh(bulbs[0].geometry,new THREE.MeshBasicMaterial({color:"#ffffff"}),bulbs.length);im.frustumCulled=false;im.__bkMerged=true;
+      NY.bulbs=bulbs.map((b,i)=>{b.updateMatrix();im.setMatrixAt(i,b.matrix);im.setColorAt(i,b.material.color);tr.remove(b);return {visible:true,on:true,m:b.matrix.clone()};});tr.add(im);NY.bulbIM=im;
+      for(const m of NY.boxes){const q=flat(m);while(m.children.length)m.remove(m.children[0]);add(m,merge(q.L),giftMat,false,false);}
+    }catch(e){console.warn(e);}return r;};}
+  {const _zs=zombieStep;zombieStep=function(){const r=_zs.apply(this,arguments);if(F&&F.ny&&NY.bulbIM){let ch=false;for(let i=0;i<NY.bulbs.length;i++){const b=NY.bulbs[i];if(b.on!==b.visible){b.on=b.visible;NY.bulbIM.setMatrixAt(i,b.on?b.m:HID);ch=true;}}if(ch)NY.bulbIM.instanceMatrix.needsUpdate=true;}return r;};}
+  {const _nc=nyCleanup;nyCleanup=function(){if(NY.group)NY.group.traverse(o=>{if(o.isMesh&&o.userData.noBake&&o.geometry.attributes.color)o.geometry.dispose();});NY.bulbIM=null;return _nc.apply(this,arguments);};}
+
+  // ----- the yard: everything that never moves becomes a few meshes -----
+  let yardDone=false;
+  function mergeYard(){if(yardDone||!MAPS.yard)return;yardDone=true;const root=MAPS.yard.group,sets={},gone=[];
+    const walk=(n,m4)=>{for(const c of n.children){if(c.visible===false||c.userData.isProp)continue;if(c.matrixAutoUpdate)c.updateMatrix();const q=new THREE.Matrix4().multiplyMatrices(m4,c.matrix);
+        if(c.layers.mask===1&&plain(c)&&c.renderOrder===0&&!(c.material.emissive&&c.material.emissive.getHex())){const k=(isGlow(c)?"g":"l")+(c.receiveShadow?1:0)+(c.castShadow?1:0);(sets[k]=sets[k]||[]).push({o:c,m4:q});gone.push(c);}
+        walk(c,q);}};
+    walk(root,new THREE.Matrix4());
+    for(const k in sets)add(root,merge(sets[k]),k[0]==="g"?unlit():lit(),k[2]==="1",k[1]==="1");
+    const S=new Set(gone);for(const B of BAKE.buckets)if(S.has(B.mesh)){B.dead=true;}
+    for(const o of gone){if(o.__bkMerged){o.parent.remove(o);o.geometry.dispose();}else{o.layers.mask=0;o.userData.noBake=true;}}}
+  {const _st=nyStart;nyStart=function(){const r=_st.apply(this,arguments);try{mergeYard();nyWarm();}catch(e){console.warn(e);}return r;};}
+
+  // ----- effects: shared geometry for the rings, no more than a few flashes at once -----
+  const RG=new THREE.RingGeometry(.8,1,40);let rings=0;
+  ring=function(x,z,r,col){if(POPS.length>90)return;const m=new THREE.Mesh(RG,new THREE.MeshBasicMaterial({color:col||"#ffd27a",transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.1,z);scene.add(m);POPS.push({s:m,t:0,life:.35,ring:r,vy:0});};
+  {const _pt=popText;popText=function(txt){if(POPS.length>(TOUCH?34:80)&&/^[+\-]?\d+$|^…$|^\+\d+ 🪙$/.test(txt))return;return _pt.apply(this,arguments);};}
+
+  // ----- hit-stop: the whole game used to freeze on EVERY hit, also on hits between bots. In the crowd modes only
+  //       the player's own hits do it now, briefly and not in a row -----
+  let lastStop=-9;
+  {const _dh=doHit;doHit=function(att,def){const h0=hitstop,s0=shake,r=_dh.apply(this,arguments);
+    if(F&&F.zs){const me=att&&!att.bot&&!att.zombie,t=performance.now()/1000,big=def&&def.dead;
+      if(me&&t-lastStop>.22){hitstop=Math.min(hitstop,big?.05:.03);lastStop=t;}else hitstop=Math.min(hitstop,h0);
+      if(!me&&!(def&&!def.zombie&&!def.bot))shake=Math.min(shake,Math.max(s0,.06));else shake=Math.min(shake,Math.max(s0,.28));}
+    return r;};}
+  // broken things: the pieces that came to rest go away after a few seconds, and phones keep fewer of them
+  {const _ud=updateDebris,cap=TOUCH?36:110;updateDebris=function(dt){while(DEBRIS.length>cap)scene.remove(DEBRIS.shift().m);for(let i=DEBRIS.length-1;i>=0;i--){const d=DEBRIS[i];if(d.rest&&(d.rt=(d.rt||0)+dt)>5){scene.remove(d.m);DEBRIS.splice(i,1);}}return _ud.apply(this,arguments);};}
+  // the wave panel is rebuilt only when its text changes
+  {const z=$("zhud");let k="";const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");Object.defineProperty(z,"innerHTML",{configurable:true,get(){return d.get.call(this);},set(v){if(v===k)return;k=v;d.set.call(this,v);}});}
 })();
 
 </script>
